@@ -322,7 +322,9 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
 .section-title {
     font-size: .82rem; letter-spacing: 1px; color: var(--accent-2);
     margin: 14px 0 8px; padding-left: 8px; border-left: 3px solid var(--accent);
+    display: flex; align-items: baseline; gap: 8px;
 }
+.section-title .right { margin-left: auto; }
 .section-title:first-child { margin-top: 0; }
 
 /* ---------------- 可折叠分组（科技页时代 / 已完成） ---------------- */
@@ -526,6 +528,23 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
 @keyframes summon-spin { to { transform: rotate(360deg); } }
 .summon-controls { flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; }
 .summon-cost { font-size: .76rem; color: var(--text-secondary); }
+.roster-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.roster-slot {
+    min-height: 112px; border: 1px solid var(--border-card); border-radius: 10px;
+    background: var(--bg-card); padding: 9px 10px; display: flex; flex-direction: column; gap: 4px;
+}
+.roster-slot.empty {
+    border-style: dashed; color: var(--text-dim); justify-content: center; align-items: center; text-align: center;
+}
+.roster-slot.empty b { color: var(--text-secondary); font-size: .82rem; }
+.roster-slot.empty span:last-child { font-size: .7rem; }
+.roster-slot.filled { border-left: 3px solid var(--rar); }
+.roster-top { display: flex; align-items: center; gap: 6px; }
+.roster-index { font-size: .66rem; color: var(--text-dim); }
+.roster-top .roster-index { margin-left: auto; }
+.roster-name { font-size: .9rem; font-weight: 600; color: var(--text-heading); }
+.roster-meta { font-size: .7rem; color: var(--text-secondary); }
+.roster-remove { align-self: flex-start; margin-top: auto; }
 .pity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 6px; }
 .pity { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 9px; padding: 7px 9px; font-size: .76rem; }
 .summon-log { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
@@ -638,6 +657,9 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
 }
 .hero-card.locked { opacity: .55; }
 .hero-card.owned { background: linear-gradient(180deg, rgba(255,255,255,.035), transparent); }
+.hero-card.in-roster {
+    box-shadow: 0 0 0 1px rgba(255, 209, 102, .35) inset, 0 5px 16px rgba(255, 209, 102, .08);
+}
 .hero-head { display: flex; align-items: center; gap: 6px; font-size: .68rem; color: var(--text-dim); }
 .hero-awaken { margin-left: auto; color: var(--accent-2); }
 .hero-name { font-size: .92rem; font-weight: 600; color: var(--text-heading); margin: 3px 0; }
@@ -645,6 +667,7 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
 .hero-eff { font-size: .74rem; }
 .hero-eff .row { display: flex; justify-content: space-between; gap: 8px; }
 .hero-eff.dim { color: var(--text-dim); }
+.hero-actions { display: flex; justify-content: flex-end; margin-top: 7px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
 .chip {
     font-size: .72rem; padding: 2px 7px; border-radius: 20px;

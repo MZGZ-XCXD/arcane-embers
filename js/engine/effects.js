@@ -11,7 +11,7 @@
         'capPerRelic', 'knowledgeCapPerRelic', 'offlineHours',
         'artifactSlots',
         /* 建造队列与英雄召唤相关 */
-        'queueSlots', 'queueDiscount', 'powerMult', 'luck', 'summonDiscount', 'heroPower',
+        'queueSlots', 'queueDiscount', 'powerMult', 'luck', 'summonDiscount', 'heroPower', 'heroSlots',
         /* 领地 / 第四层重置 / 套装共鸣 / 轮回祝福 */
         'plotCost', 'ashGain', 'resonancePower', 'blessingOffers',
     ];
@@ -166,10 +166,11 @@
             for (const b of Blessings.current(state)) applyEffect(e, b.effect, 1, '祝福·' + b.name);
         }
 
-        /* 英雄：分类效果 × 稀有度倍率 × 觉醒加成 × 传承「英雄共鸣」加成 */
+        /* 英雄：只有英雄议会中的出战英雄提供完整效果。
+           分类效果 × 稀有度倍率 × 觉醒加成 × 传承加成；传承总倍率封顶 2.5×。 */
         if (state.heroes && state.heroes.owned && window.Heroes) {
-            const heroMult = 1 + (e.heroPower || 0);
-            for (const item of Heroes.ownedEffects(state)) {
+            const heroMult = 1 + Math.min(e.heroPower || 0, GACHA_CONFIG.heroPowerCap);
+            for (const item of Heroes.activeEffects(state)) {
                 const scaled = {}, plain = {};
                 for (const k in item.effect) {
                     if (k === 'queueSlots') plain[k] = item.effect[k];   // 槽位是整数，不随觉醒缩放
@@ -178,6 +179,7 @@
                 applyEffect(e, scaled, item.mult * heroMult, '英雄·' + item.hero.name);
                 applyEffect(e, plain, 1, '英雄·' + item.hero.name);
             }
+            applyEffect(e, Heroes.collectionEffects(state), 1, '英雄收藏共鸣');
         }
 
         /* 随机事件带来的临时效果 */

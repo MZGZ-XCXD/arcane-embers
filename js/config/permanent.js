@@ -1,6 +1,6 @@
 /* =========================================================
    传承（永久强化，重置后保留）
-   tree: relic(奥术遗物) / star(星辉) / core(原初之核)
+    tree: relic(奥术遗物) / star(星辉) / core(原初之核) / ash(归墟之烬)
    成本 = cost × costG ^ 当前等级
    ========================================================= */
 (function () {
@@ -98,8 +98,13 @@
         desc: '把吊臂与滑轮组重新设计一遍：队列订单需要凑齐的材料每级 −5%，排队时更快凑够。',
     });
     P('召唤精通', {
-        tree: 'relic', cost: 15, costG: 1.9, max: 8, techReq: '召唤法阵', eff: { heroPower: 0.15 },
-        desc: '你更懂如何让英雄发挥全力。所有英雄的效果每级 +15%。',
+        tree: 'relic', cost: 15, costG: 1.9, max: 8, techReq: '召唤法阵', eff: { heroPower: 0.05 },
+        desc: '你更懂如何让上阵英雄发挥全力。英雄效果每级 +5%；英雄加成总倍率最多 2.5 倍。',
+    });
+    P('英雄议会', {
+        tree: 'relic', cost: 30, costG: 2.2, max: 2, techReq: '召唤法阵',
+        eff: { heroSlots: 1 },
+        desc: '为英雄议会增设一个席位。出战英雄 +1，最多 5 位；同分类仍然只能上阵一位。',
     });
     P('命运微光', {
         tree: 'relic', cost: 18, costG: 2.0, max: 6, techReq: '召唤法阵',
@@ -168,8 +173,8 @@
         desc: '把等待折起来：队列订单需要凑齐的材料每级 −6%。',
     });
     P('星界召唤', {
-        tree: 'star', cost: 6, costG: 2.1, max: 6, techReq: '召唤法阵', eff: { heroPower: 0.4 },
-        desc: '让传送阵连到更远的星界。所有英雄的效果每级 +40%。',
+        tree: 'star', cost: 6, costG: 2.1, max: 6, techReq: '召唤法阵', eff: { heroPower: 0.1 },
+        desc: '让传送阵连到更远的星界。上阵英雄效果每级 +10%，与其他英雄加成共同受 2.5 倍总倍率上限约束。',
     });
     P('命运编织', {
         tree: 'star', cost: 7, costG: 2.2, max: 5, techReq: '召唤法阵',
@@ -216,8 +221,8 @@
     });
     P('万界共鸣', {
         tree: 'core', cost: 2, costG: 2.5, max: 3, techReq: '召唤法阵',
-        eff: { heroPower: 1.0, queueSlots: 2 },
-        desc: '让所有时间线的英雄同时回应你：英雄效果每级 +100%，建造队列每级 +2 槽位。',
+        eff: { heroPower: 0.15, queueSlots: 2 },
+        desc: '让所有时间线的上阵英雄同时回应你：英雄效果每级 +15%，建造队列每级 +2 槽位。',
     });
     P('烬火之约', {
         tree: 'core', cost: 6, costG: 2.3, max: 5,

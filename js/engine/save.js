@@ -43,20 +43,72 @@
         return !!readRaw();
     }
 
+    function plainObject(value) {
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    }
+    function finiteNumber(value, fallback) {
+        return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+    }
+    function nonNegative(value, fallback) {
+        return Math.max(0, finiteNumber(value, fallback));
+    }
+    function wholeNonNegative(value, fallback) {
+        return Math.max(0, Math.floor(finiteNumber(value, fallback)));
+    }
+
     /* 把存档数据应用到全局状态（缺失字段用默认值补齐） */
     function applyData(state, data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new Error('存档根节点必须是对象。');
+        }
         initState();
         for (const k in data) {
             if (k === 'effects') continue;
             state[k] = data[k];
         }
+        /* 无论来源版本多旧，载入完成后都以当前结构版本保存。 */
+        state.version = SAVE_VERSION;
+        let needsRosterMigration = false;
+        for (const key of ['resources', 'localResources', 'buildings', 'techs', 'upgrades',
+            'policies', 'permanent', 'achievements', 'challenges']) {
+            state[key] = plainObject(state[key]);
+        }
         /* 兼容新增内容 */
         for (const k in RESOURCES_CONFIG) {
-            if (!state.resources[k]) state.resources[k] = { amount: 0, cap: RESOURCES_CONFIG[k].cap, baseCap: RESOURCES_CONFIG[k].cap, production: 0, visible: false };
+            if (!state.resources[k] || typeof state.resources[k] !== 'object' || Array.isArray(state.resources[k])) {
+                state.resources[k] = { amount: 0, cap: RESOURCES_CONFIG[k].cap, baseCap: RESOURCES_CONFIG[k].cap, production: 0, visible: false };
+            }
+            const r = state.resources[k];
+            const cfg = RESOURCES_CONFIG[k];
+            r.amount = nonNegative(r.amount, 0);
+            r.cap = nonNegative(r.cap, cfg.cap);
+            r.baseCap = nonNegative(r.baseCap, cfg.cap);
+            r.production = finiteNumber(r.production, 0);
+            r.visible = !!r.visible;
+        }
+        for (const k in LOCAL_RESOURCES_CONFIG) {
+            if (!state.localResources[k] || typeof state.localResources[k] !== 'object' || Array.isArray(state.localResources[k])) {
+                state.localResources[k] = { amount: 0, capacity: 0, used: 0, visible: k === 'population' };
+            }
+            const r = state.localResources[k];
+            r.amount = nonNegative(r.amount, 0);
+            r.capacity = nonNegative(r.capacity, 0);
+            r.used = nonNegative(r.used, 0);
+            r.visible = !!r.visible;
         }
         for (const k in BUILDINGS_CONFIG) {
-            if (!state.buildings[k]) state.buildings[k] = { count: 0, active: 0, visible: false, locked: false, price: {}, efficiency: 1, mode: 0 };
-            else if (typeof state.buildings[k].mode !== 'number') state.buildings[k].mode = 0;
+            if (!state.buildings[k] || typeof state.buildings[k] !== 'object' || Array.isArray(state.buildings[k])) {
+                state.buildings[k] = { count: 0, active: 0, visible: false, locked: false, price: {}, efficiency: 1, mode: 0 };
+            }
+            const b = state.buildings[k];
+            b.count = wholeNonNegative(b.count, 0);
+            b.active = Math.min(b.count, wholeNonNegative(b.active, 0));
+            b.visible = !!b.visible;
+            b.unlocked = !!b.unlocked;
+            b.locked = !!b.locked;
+            b.price = plainObject(b.price);
+            b.efficiency = Utils.clamp(finiteNumber(b.efficiency, 1), 0, 1);
+            b.mode = Math.max(0, Math.floor(finiteNumber(b.mode, 0)));
         }
         /* 建筑拆分迁移（写成幂等的：迁移过的存档再迁一次不会有任何变化）：
            旧的「元素祭坛」本来是一个建筑三种模式（模式是全体共用的），现在拆成火 / 水 / 土三座独立建筑，
@@ -89,13 +141,51 @@
                 legacyObs.active = 0;
             }
         }
-        for (const k in TECHS_CONFIG) if (!state.techs[k]) state.techs[k] = { researched: false, visible: false };
-        for (const k in UPGRADES_CONFIG) if (!state.upgrades[k]) state.upgrades[k] = { level: 0, visible: false, price: {} };
-        for (const k in POLICIES_CONFIG) if (!state.policies[k]) state.policies[k] = { value: POLICIES_CONFIG[k].def, visible: false };
-        for (const k in PERMANENT_CONFIG) if (!state.permanent[k]) state.permanent[k] = { level: 0, researched: false };
-        for (const c of CHALLENGES_CONFIG) if (!state.challenges[c.id]) state.challenges[c.id] = { active: false, completed: false };
-        if (!state.artifacts) state.artifacts = { inventory: [], equipped: [], slots: 3 };
+        for (const k in TECHS_CONFIG) {
+            if (!state.techs[k] || typeof state.techs[k] !== 'object' || Array.isArray(state.techs[k])) {
+                state.techs[k] = { researched: false, visible: false };
+            }
+            state.techs[k].researched = !!state.techs[k].researched;
+            state.techs[k].visible = !!state.techs[k].visible;
+        }
+        for (const k in UPGRADES_CONFIG) {
+            if (!state.upgrades[k] || typeof state.upgrades[k] !== 'object' || Array.isArray(state.upgrades[k])) {
+                state.upgrades[k] = { level: 0, visible: false, price: {} };
+            }
+            const u = state.upgrades[k];
+            u.level = Math.min(UPGRADES_CONFIG[k].cap, wholeNonNegative(u.level, 0));
+            u.visible = !!u.visible;
+            u.price = plainObject(u.price);
+        }
+        for (const k in POLICIES_CONFIG) {
+            const cfg = POLICIES_CONFIG[k];
+            if (!state.policies[k] || typeof state.policies[k] !== 'object' || Array.isArray(state.policies[k])) {
+                state.policies[k] = { value: cfg.def, visible: false };
+            }
+            const p = state.policies[k];
+            p.value = Utils.clamp(finiteNumber(p.value, cfg.def), cfg.min, cfg.max);
+            p.visible = !!p.visible;
+        }
+        for (const k in PERMANENT_CONFIG) {
+            if (!state.permanent[k] || typeof state.permanent[k] !== 'object' || Array.isArray(state.permanent[k])) {
+                state.permanent[k] = { level: 0, researched: false };
+            }
+            const p = state.permanent[k];
+            p.level = Math.min(PERMANENT_CONFIG[k].max, wholeNonNegative(p.level, 0));
+            p.researched = !!p.researched;
+        }
+        for (const c of CHALLENGES_CONFIG) {
+            if (!state.challenges[c.id] || typeof state.challenges[c.id] !== 'object' || Array.isArray(state.challenges[c.id])) {
+                state.challenges[c.id] = { active: false, completed: false };
+            }
+            state.challenges[c.id].active = !!state.challenges[c.id].active;
+            state.challenges[c.id].completed = !!state.challenges[c.id].completed;
+        }
+        state.artifacts = plainObject(state.artifacts);
+        if (!Array.isArray(state.artifacts.inventory)) state.artifacts.inventory = [];
         if (!Array.isArray(state.artifacts.equipped)) state.artifacts.equipped = [];
+        state.artifacts.equipped = state.artifacts.equipped.filter(art => art && typeof art === 'object');
+        state.artifacts.slots = Math.min(5, Math.max(3, wholeNonNegative(state.artifacts.slots, 3)));
         /* 旧秘宝里指向「元素祭坛」的词条改指火之祭坛（其它建筑名没变） */
         const fixBuildingKeys = art => {
             if (!art || !Array.isArray(art.effects)) return;
@@ -112,9 +202,14 @@
         };
         if (Array.isArray(state.artifacts.inventory)) state.artifacts.inventory.forEach(fixBuildingKeys);
         state.artifacts.equipped.forEach(fixBuildingKeys);
-        if (!state.queue || !Array.isArray(state.queue.items)) state.queue = { items: [] };
+        state.queue = plainObject(state.queue);
+        if (!Array.isArray(state.queue.items)) state.queue.items = [];
+        state.queue.items = state.queue.items.filter(it =>
+            it && typeof it === 'object' &&
+            ['building', 'tech', 'upgrade'].indexOf(it.kind) >= 0 &&
+            typeof it.name === 'string');
         /* 轮回祝福：旧档没有这个字段（本轮视为未选祝福，下一次重置才会有候选） */
-        state.run = state.run || {};
+        state.run = plainObject(state.run);
         if (!Array.isArray(state.run.blessings)) state.run.blessings = [];
         if (!Array.isArray(state.run.offers)) state.run.offers = [];
         const blessingOk = id => !window.Blessings || !!Blessings.byId(id);
@@ -124,10 +219,16 @@
            v1.1「先付款、后施工」与 v1.2「等资源 → 施工」两代存档里的订单，
            统一转成 v1.3 的「等材料的订单」；已经付过款的把材料退回，避免重复扣费。 */
         for (const it of state.queue.items) {
+            it.count = Math.max(1, Math.min(25, wholeNonNegative(it.count, 1)));
+            if (it.seq) {
+                it.remaining = Math.min(it.count, wholeNonNegative(it.remaining, it.count));
+                it.built = Math.min(it.count, wholeNonNegative(it.built, 0));
+            }
             if (it.state === 'building' && it.cost) {
+                it.cost = plainObject(it.cost);
                 for (const k in it.cost) {
                     const r = state.resources[k];
-                    if (r) r.amount = Math.min(r.cap, r.amount + it.cost[k]);
+                    if (r) r.amount = Math.min(r.cap, r.amount + nonNegative(it.cost[k], 0));
                 }
             }
             delete it.state;
@@ -135,14 +236,23 @@
             delete it.start;
             delete it.end;
             it.cost = null;
-            if (!it.est) it.est = {};
+            it.est = plainObject(it.est);
         }
-        if (!state.heroes) state.heroes = freshHeroes();
+        if (!state.heroes || typeof state.heroes !== 'object' || Array.isArray(state.heroes)) {
+            state.heroes = freshHeroes();
+        }
         else {
-            if (!state.heroes.owned) state.heroes.owned = {};
-            if (!state.heroes.pity) state.heroes.pity = {};
-            if (state.heroes.pulls === undefined) state.heroes.pulls = 0;
-            if (!state.heroes.byRarity) state.heroes.byRarity = {};
+            needsRosterMigration = !Array.isArray(state.heroes.active);
+            state.heroes.owned = plainObject(state.heroes.owned);
+            for (const id in state.heroes.owned) {
+                state.heroes.owned[id] = Math.min(
+                    GACHA_CONFIG.awakeningMax,
+                    wholeNonNegative(state.heroes.owned[id], 0)
+                );
+            }
+            state.heroes.pity = plainObject(state.heroes.pity);
+            state.heroes.pulls = wholeNonNegative(state.heroes.pulls, 0);
+            state.heroes.byRarity = plainObject(state.heroes.byRarity);
             /* 稀有度改版（旧档只迁移一次）：旧档里的「EX」是现在的「SS」，
                保底计数、获得次数与历史记录都要搬过来，否则老玩家的进度会白丢。
                新版自己的 EX 记录不会再被改写。 */
@@ -156,13 +266,21 @@
                 state.heroes.rarityMigrated = true;
             }
             delete state.heroes.pity.EX;
-            for (const k in GACHA_CONFIG.pity) if (state.heroes.pity[k] === undefined) state.heroes.pity[k] = 0;
-            for (const k in HERO_RARITIES) if (state.heroes.byRarity[k] === undefined) state.heroes.byRarity[k] = 0;
-            if (state.heroes.dupRelics === undefined) state.heroes.dupRelics = 0;
-            if (state.heroes.dupRefunds === undefined) state.heroes.dupRefunds = 0;
+            for (const k in GACHA_CONFIG.pity) {
+                state.heroes.pity[k] = wholeNonNegative(state.heroes.pity[k], 0);
+            }
+            for (const k in HERO_RARITIES) {
+                state.heroes.byRarity[k] = wholeNonNegative(state.heroes.byRarity[k], 0);
+            }
+            state.heroes.dupRelics = wholeNonNegative(state.heroes.dupRelics, 0);
+            state.heroes.dupRefunds = wholeNonNegative(state.heroes.dupRefunds, 0);
             if (!Array.isArray(state.heroes.history)) state.heroes.history = [];
+            state.heroes.history = state.heroes.history.filter(h => h && typeof h === 'object');
         }
-        if (!state.expedition) state.expedition = { active: [], auto: false, history: [], mastery: {}, dry: 0 };
+        state.expedition = plainObject(state.expedition);
+        if (!state.expedition.active && state.expedition.active !== 0) {
+            state.expedition.active = [];
+        }
         /* 远征结构改版：以前只能同时派一支队伍（active 是单个对象），现在是一组队伍。
            旧档里正在外面的那支队伍包进数组继续跑，不会丢。 */
         if (state.expedition.active && !Array.isArray(state.expedition.active)) {
@@ -170,31 +288,69 @@
         }
         if (!Array.isArray(state.expedition.active)) state.expedition.active = [];
         if (!Array.isArray(state.expedition.history)) state.expedition.history = [];
-        if (!state.expedition.mastery || typeof state.expedition.mastery !== 'object') state.expedition.mastery = {};
-        if (typeof state.expedition.dry !== 'number') state.expedition.dry = 0;
-        if (!state.stats) state.stats = { playSeconds: 0, resets: { relic: 0, star: 0, core: 0, ash: 0 }, expeditions: 0, expeditionsFailed: 0, artifactsFound: 0, artifactsFiltered: 0, maxChallengeStars: 0, events: 0, history: [] };
-        if (state.stats.artifactsFiltered === undefined) state.stats.artifactsFiltered = 0;
-        state.stats.resets = state.stats.resets || {};
-        for (const k of ['relic', 'star', 'core', 'ash']) {
-            if (state.stats.resets[k] === undefined) state.stats.resets[k] = 0;
+        state.expedition.mastery = plainObject(state.expedition.mastery);
+        state.expedition.dry = wholeNonNegative(state.expedition.dry, 0);
+        state.stats = plainObject(state.stats);
+        const fresh = freshStats();
+        for (const k in fresh) {
+            if (state.stats[k] === undefined) state.stats[k] = fresh[k];
         }
+        for (const k of ['playSeconds', 'expeditions', 'expeditionsFailed', 'artifactsFound',
+            'artifactsFiltered', 'maxChallengeStars', 'events', 'peakPopulation', 'peakKnowledge',
+            'totalBuildingBuilt']) {
+            state.stats[k] = wholeNonNegative(state.stats[k], 0);
+        }
+        state.stats.resets = plainObject(state.stats.resets);
+        for (const k of ['relic', 'star', 'core', 'ash']) {
+            state.stats.resets[k] = wholeNonNegative(state.stats.resets[k], 0);
+        }
+        if (!Array.isArray(state.stats.history)) state.stats.history = [];
+        state.stats.history = state.stats.history.filter(h => h && typeof h === 'object');
         /* 领地：旧档没有这个字段 */
-        state.plots = state.plots || {};
+        state.plots = plainObject(state.plots);
         if (!Array.isArray(state.plots.claimed)) state.plots.claimed = [];
         if (window.Plots) state.plots.claimed = state.plots.claimed.filter(id => !!Plots.byId(id));
-        if (!state.settings) state.settings = { theme: 'dark', autosave: true, autoBuild: true, autoExpedition: true, buyAmount: 1 };
+        state.settings = plainObject(state.settings);
+        const freshSettingsData = freshSettings();
+        for (const k in freshSettingsData) {
+            if (state.settings[k] === undefined) state.settings[k] = freshSettingsData[k];
+        }
         if (state.settings.autoUpgrade === undefined) state.settings.autoUpgrade = true;
         if (!state.settings.artifactFilter || typeof state.settings.artifactFilter !== 'object') {
             state.settings.artifactFilter = { enabled: false, tiers: [], sets: [], negative: false };
         }
-        if (!state.market) state.market = { resources: {}, heat: {}, volume: 0, trades: 0 };
+        const filter = state.settings.artifactFilter;
+        filter.enabled = !!filter.enabled;
+        filter.negative = !!filter.negative;
+        if (!Array.isArray(filter.tiers)) filter.tiers = [];
+        if (!Array.isArray(filter.sets)) filter.sets = [];
+        filter.tiers = filter.tiers.map(Number).filter(tier => Number.isInteger(tier) && tier >= 1 && tier <= 6);
+        filter.sets = filter.sets.filter(set => typeof set === 'string');
+        state.market = plainObject(state.market);
+        state.market.resources = plainObject(state.market.resources);
+        state.market.heat = plainObject(state.market.heat);
+        state.market.volume = nonNegative(state.market.volume, 0);
+        state.market.trades = wholeNonNegative(state.market.trades, 0);
         for (const k in RESOURCES_CONFIG) {
-            if (!RESOURCES_CONFIG[k].prestige && !state.market.resources[k]) state.market.resources[k] = { mode: 'off', level: 1 };
-            if (state.market.heat[k] === undefined) state.market.heat[k] = 1;
+            if (!RESOURCES_CONFIG[k].prestige) {
+                if (!state.market.resources[k] || typeof state.market.resources[k] !== 'object' || Array.isArray(state.market.resources[k])) {
+                    state.market.resources[k] = { mode: 'off', level: 1 };
+                }
+                if (['off', 'buy', 'sell'].indexOf(state.market.resources[k].mode) < 0) {
+                    state.market.resources[k].mode = 'off';
+                }
+                state.market.resources[k].level = Math.max(1, wholeNonNegative(state.market.resources[k].level, 1));
+            }
+            state.market.heat[k] = nonNegative(state.market.heat[k], 1);
         }
         if (!Array.isArray(state.activeEffects)) state.activeEffects = [];
+        state.activeEffects = state.activeEffects.filter(e => e && typeof e === 'object');
         if (!Array.isArray(state.eventLogs)) state.eventLogs = [];
+        state.eventLogs = state.eventLogs.filter(line => typeof line === 'string');
         if (state.pendingEvent === undefined) state.pendingEvent = null;
+        if (window.Heroes && Heroes.sanitizeActive) {
+            Heroes.sanitizeActive(state, needsRosterMigration);
+        }
         ProductionEngine.updatePrices(state);
         ProductionEngine.computeProductionAndCaps(state);
     }

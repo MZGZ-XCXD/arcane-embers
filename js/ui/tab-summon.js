@@ -10,6 +10,36 @@
         return '<span class="rar" style="--rar:' + r.color + '">' + r.name + '</span>';
     }
 
+    function rosterPanel(state) {
+        const slots = Heroes.activeSlots(state);
+        const active = Heroes.activeHeroes(state);
+        const collection = Heroes.collectionEffects(state).globalProd || 0;
+        let html = '<div class="section-title">英雄议会　' + active.length + ' / ' + slots +
+            '<span class="right" style="font-size:.72rem;color:var(--text-dim)">同分类最多一位</span></div>';
+        html += '<div class="roster-grid">';
+        for (let i = 0; i < slots; i++) {
+            const hero = active[i];
+            if (!hero) {
+                html += '<div class="roster-slot empty"><span class="roster-index">席位 ' + (i + 1) + '</span>' +
+                    '<b>等待英雄回应</b><span>从下方已获得英雄中选择「上阵」</span></div>';
+                continue;
+            }
+            const rarity = HERO_RARITIES[hero.rarity];
+            const category = HERO_CATEGORIES[hero.category];
+            const awaken = state.heroes.owned[hero.id] || 0;
+            html += '<div class="roster-slot filled" style="--rar:' + rarity.color + '" data-tip="hero|' + G.esc(hero.id) + '">' +
+                '<div class="roster-top"><span class="rar" style="--rar:' + rarity.color + '">' + rarity.name + '</span>' +
+                '<span class="roster-index">席位 ' + (i + 1) + '</span></div>' +
+                '<div class="roster-name">' + G.esc(hero.name) + '</div>' +
+                '<div class="roster-meta">' + category.icon + ' ' + G.esc(hero.category) + ' · 觉醒 ' + awaken + '</div>' +
+                '<button class="btn tiny roster-remove" data-act="heroUnequip|' + G.esc(hero.id) + '">下阵</button></div>';
+        }
+        html += '</div><div class="hint">只有议会中的英雄提供完整效果。每 ' + GACHA_CONFIG.collectionStep +
+            ' 位不同英雄提供 +' + U.fmtPct(GACHA_CONFIG.collectionProd, 0) + ' 全局产出收藏共鸣，最多 +' +
+            U.fmtPct(GACHA_CONFIG.collectionProdCap, 0) + '；当前 +' + U.fmtPct(collection, 0) + '。</div>';
+        return html;
+    }
+
     function effectLines(hero, awaken) {
         const mult = Heroes.awakenMultiplier(awaken || 0);
         const lines = G.effectLines(Heroes.heroEffect(hero));
@@ -94,13 +124,16 @@
     }
 
     function heroCard(hero) {
-        const owned = GameState.heroes.owned[hero.id];
+        const s = GameState;
+        const owned = s.heroes.owned[hero.id];
         const has = owned !== undefined;
         const r = HERO_RARITIES[hero.rarity];
         const cat = HERO_CATEGORIES[hero.category];
         const mech = window.Heroes ? Heroes.heroMech(hero) : null;
         const isDrop = hero.source === 'expedition';
-        let html = '<div class="hero-card ' + (has ? 'owned' : 'locked') + '" data-tip="hero|' + G.esc(hero.id) + '" style="--rar:' + r.color + '">';
+        const active = !isDrop && Heroes.isActive(s, hero.id);
+        let html = '<div class="hero-card ' + (has ? 'owned' : 'locked') + (active ? ' in-roster' : '') +
+            '" data-tip="hero|' + G.esc(hero.id) + '" style="--rar:' + r.color + '">';
         html += '<div class="hero-head"><span class="hero-rar">' + r.name + '</span>' +
             '<span class="hero-cat">' + cat.icon + ' ' + G.esc(cat.key) + '</span>' +
             (isDrop ? '<span class="hero-awaken">遗迹限定</span>' : (has ? '<span class="hero-awaken">觉醒 ' + owned + '</span>' : '')) + '</div>';
@@ -119,6 +152,13 @@
             html += '<div class="hero-eff dim"><div class="row"><span class="k">基础效果</span><span class="v">' +
                 G.esc(G.effectLines(Heroes.heroEffect(hero)).join('；')) + '</span></div></div>';
         }
+        if (has && !isDrop) {
+            const check = active ? { ok: false, msg: '这位英雄已经上阵。' } : Heroes.canActivate(s, hero.id);
+            html += '<div class="hero-actions"><button class="btn tiny ' + (active ? '' : 'primary') + '" ' +
+                (check.ok || active ? 'data-act="' + (active ? 'heroUnequip' : 'heroEquip') + '|' + G.esc(hero.id) + '"' : 'disabled') +
+                ' title="' + G.esc(active ? '离开英雄议会' : (check.msg || '进入英雄议会')) + '">' +
+                (active ? '下阵' : '上阵') + '</button></div>';
+        }
         html += '</div>';
         return html;
     }
@@ -135,11 +175,14 @@
         const can10 = ResourcesManager.canAfford(cost10);
         const luckMult = Heroes.luckMultiplier(s);
         const discount = Heroes.effectiveDiscount(s);
+        const costMult = Heroes.collectionCostMultiplier(s);
 
         let html = '<div class="tab-intro">传送阵把别处的「可能性」拉到这里：你召唤到的是其它时间线里活下来的英雄。' +
             '英雄分为 <b>C / B / A / S / SS / EX</b> 六档，档位越高效果越强、也越难遇到；' +
             '重复召唤到同一位英雄会提升<b>觉醒等级</b>（每级效果 +' + Math.round(GACHA_CONFIG.awakeningStep * 100) + '%，最高 ' +
             GACHA_CONFIG.awakeningMax + ' 级），满觉后再抽到会<b>返还一部分召唤材料</b>。<br>' +
+            '只有<b>英雄议会</b>中的出战英雄提供完整数值；基础 3 席，最多扩展到 5 席，同分类只能上阵一位。' +
+            '未上阵英雄会形成少量、封顶的收藏共鸣。<br>' +
             '卡池里除了英雄，还有资源馈赠与<b>空</b>（什么都没抽到）。<br>' +
             '最高一档 <b>EX</b> 是跨越时间线的存在：<b>没有保底</b>、概率极低，' +
             '但它一旦落到你手上就属于所有时间线——永久保留，重置也不会失去。<br>' +
@@ -158,8 +201,12 @@
         html += '<div class="summon-cost">十连消耗：' + G.costHtml(cost10) + '</div>';
         html += '<div class="hint">召唤运气：S / SS 权重 ×' + luckMult.toFixed(2) + '（上限 ×' +
             (1 + GACHA_CONFIG.luckCap).toFixed(1) + '）　召唤折扣 −' + U.fmtPct(discount, 0) +
-            '（上限 −' + U.fmtPct(GACHA_CONFIG.discountCap, 0) + '）　累计召唤 ' + U.fmtInt(st.pulls) + ' 次</div>';
+            '（上限 −' + U.fmtPct(GACHA_CONFIG.discountCap, 0) + '）　收藏成本 ×' + costMult.toFixed(2) +
+            '（上限 ×' + GACHA_CONFIG.maxCollectionCostMult.toFixed(1) + '）　累计召唤 ' + U.fmtInt(st.pulls) + ' 次</div>';
         html += '</div></div>';
+
+        /* 英雄议会 */
+        html += rosterPanel(s);
 
         /* 保底进度 */
         html += '<div class="section-title">保底进度</div><div class="pity-grid">';
@@ -180,7 +227,9 @@
         else html += '<div class="summon-log">' + s.heroes.history.slice(0, 12).map(historyCard).join('') + '</div>';
 
         /* 英雄殿堂 */
-        html += '<div class="section-title">英雄殿堂　' + st.owned + ' / ' + st.total + '</div>';
+        html += '<div class="section-title">英雄殿堂　' + st.owned + ' / ' + st.total +
+            '<span class="right" style="font-size:.72rem;color:var(--text-dim)">出战 ' +
+            st.rosterActive + ' / ' + st.rosterSlots + '</span></div>';
         for (const rarity of RARITY_ORDER) {
             const list = HEROES_CONFIG.filter(h => h.rarity === rarity);
             if (!list.length) continue;
@@ -198,9 +247,11 @@
                 U.fmtInt(s.heroes.byRarity[rarity] || 0) + ' 次</span></div>';
         }
         html += '<div class="row"><span class="k">满觉重复返还材料</span><span class="v">' + U.fmtInt(st.dupRefunds) + ' 次</span></div>';
+        html += '<div class="row"><span class="k">英雄收藏共鸣</span><span class="v">产出 +' +
+            U.fmtPct(st.collectionProd, 0) + '</span></div>';
         html += '</div>';
         return html;
     }
 
-    window.TabSummon = { renderSummon, showResults, heroCard, rarityTag, effectLines };
+    window.TabSummon = { renderSummon, showResults, heroCard, rarityTag, effectLines, rosterPanel };
 })();

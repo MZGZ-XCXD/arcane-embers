@@ -331,7 +331,9 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
 .section-title {
     font-size: .82rem; letter-spacing: 1px; color: var(--accent-2);
     margin: 14px 0 8px; padding-left: 8px; border-left: 3px solid var(--accent);
+    display: flex; align-items: baseline; gap: 8px;
 }
+.section-title .right { margin-left: auto; }
 .section-title:first-child { margin-top: 0; }
 
 /* ---------------- 可折叠分组（科技页时代 / 已完成） ---------------- */
@@ -535,6 +537,23 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
 @keyframes summon-spin { to { transform: rotate(360deg); } }
 .summon-controls { flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; }
 .summon-cost { font-size: .76rem; color: var(--text-secondary); }
+.roster-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.roster-slot {
+    min-height: 112px; border: 1px solid var(--border-card); border-radius: 10px;
+    background: var(--bg-card); padding: 9px 10px; display: flex; flex-direction: column; gap: 4px;
+}
+.roster-slot.empty {
+    border-style: dashed; color: var(--text-dim); justify-content: center; align-items: center; text-align: center;
+}
+.roster-slot.empty b { color: var(--text-secondary); font-size: .82rem; }
+.roster-slot.empty span:last-child { font-size: .7rem; }
+.roster-slot.filled { border-left: 3px solid var(--rar); }
+.roster-top { display: flex; align-items: center; gap: 6px; }
+.roster-index { font-size: .66rem; color: var(--text-dim); }
+.roster-top .roster-index { margin-left: auto; }
+.roster-name { font-size: .9rem; font-weight: 600; color: var(--text-heading); }
+.roster-meta { font-size: .7rem; color: var(--text-secondary); }
+.roster-remove { align-self: flex-start; margin-top: auto; }
 .pity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 6px; }
 .pity { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 9px; padding: 7px 9px; font-size: .76rem; }
 .summon-log { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
@@ -647,6 +666,9 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
 }
 .hero-card.locked { opacity: .55; }
 .hero-card.owned { background: linear-gradient(180deg, rgba(255,255,255,.035), transparent); }
+.hero-card.in-roster {
+    box-shadow: 0 0 0 1px rgba(255, 209, 102, .35) inset, 0 5px 16px rgba(255, 209, 102, .08);
+}
 .hero-head { display: flex; align-items: center; gap: 6px; font-size: .68rem; color: var(--text-dim); }
 .hero-awaken { margin-left: auto; color: var(--accent-2); }
 .hero-name { font-size: .92rem; font-weight: 600; color: var(--text-heading); margin: 3px 0; }
@@ -654,6 +676,7 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
 .hero-eff { font-size: .74rem; }
 .hero-eff .row { display: flex; justify-content: space-between; gap: 8px; }
 .hero-eff.dim { color: var(--text-dim); }
+.hero-actions { display: flex; justify-content: flex-end; margin-top: 7px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
 .chip {
     font-size: .72rem; padding: 2px 7px; border-radius: 20px;
@@ -1257,7 +1280,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
         desc: '药草与香料混种的花圃，居民的小病痛不必再硬扛。',
     });
     B('旅店', {
-        type: '民生', era: 3, tech: '旅店经营', cost: { 木材: 600, 食物: 300, 黄金: 150 }, g: 1.22,
+        type: '民生', era: 3, tech: '贸易学', cost: { 木材: 600, 食物: 300, 黄金: 150 }, g: 1.22,
         cons: { 食物: 0.2 }, happy: 6,
         desc: '热汤、麦酒和一张干净的床。路过的商人愿意在这里多待几天。',
     });
@@ -1520,7 +1543,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     });
     T('贸易学', {
         era: 3, cost: { 魔法知识: 400, 黄金: 400, 木材: 2000 }, pre: ['铸币学'],
-        desc: '集市让货物流向最需要它的地方。解锁「集市」。',
+        desc: '集市让货物流向最需要它的地方。解锁「集市」与接待往来商旅的「旅店」。',
     });
     T('目录学', {
         era: 3, cost: { 魔法知识: 1200, 铁锭: 400 }, pre: ['咒法学'],
@@ -2001,7 +2024,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
 /* ===== js/config/permanent.js ===== */
 /* =========================================================
    传承（永久强化，重置后保留）
-   tree: relic(奥术遗物) / star(星辉) / core(原初之核)
+    tree: relic(奥术遗物) / star(星辉) / core(原初之核) / ash(归墟之烬)
    成本 = cost × costG ^ 当前等级
    ========================================================= */
 (function () {
@@ -2099,8 +2122,13 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
         desc: '把吊臂与滑轮组重新设计一遍：队列订单需要凑齐的材料每级 −5%，排队时更快凑够。',
     });
     P('召唤精通', {
-        tree: 'relic', cost: 15, costG: 1.9, max: 8, techReq: '召唤法阵', eff: { heroPower: 0.15 },
-        desc: '你更懂如何让英雄发挥全力。所有英雄的效果每级 +15%。',
+        tree: 'relic', cost: 15, costG: 1.9, max: 8, techReq: '召唤法阵', eff: { heroPower: 0.05 },
+        desc: '你更懂如何让上阵英雄发挥全力。英雄效果每级 +5%；英雄加成总倍率最多 2.5 倍。',
+    });
+    P('英雄议会', {
+        tree: 'relic', cost: 30, costG: 2.2, max: 2, techReq: '召唤法阵',
+        eff: { heroSlots: 1 },
+        desc: '为英雄议会增设一个席位。出战英雄 +1，最多 5 位；同分类仍然只能上阵一位。',
     });
     P('命运微光', {
         tree: 'relic', cost: 18, costG: 2.0, max: 6, techReq: '召唤法阵',
@@ -2169,8 +2197,8 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
         desc: '把等待折起来：队列订单需要凑齐的材料每级 −6%。',
     });
     P('星界召唤', {
-        tree: 'star', cost: 6, costG: 2.1, max: 6, techReq: '召唤法阵', eff: { heroPower: 0.4 },
-        desc: '让传送阵连到更远的星界。所有英雄的效果每级 +40%。',
+        tree: 'star', cost: 6, costG: 2.1, max: 6, techReq: '召唤法阵', eff: { heroPower: 0.1 },
+        desc: '让传送阵连到更远的星界。上阵英雄效果每级 +10%，与其他英雄加成共同受 2.5 倍总倍率上限约束。',
     });
     P('命运编织', {
         tree: 'star', cost: 7, costG: 2.2, max: 5, techReq: '召唤法阵',
@@ -2217,8 +2245,8 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     });
     P('万界共鸣', {
         tree: 'core', cost: 2, costG: 2.5, max: 3, techReq: '召唤法阵',
-        eff: { heroPower: 1.0, queueSlots: 2 },
-        desc: '让所有时间线的英雄同时回应你：英雄效果每级 +100%，建造队列每级 +2 槽位。',
+        eff: { heroPower: 0.15, queueSlots: 2 },
+        desc: '让所有时间线的上阵英雄同时回应你：英雄效果每级 +15%，建造队列每级 +2 槽位。',
     });
     P('烬火之约', {
         tree: 'core', cost: 6, costG: 2.3, max: 5,
@@ -2304,7 +2332,8 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     A('第一次回响', '完成一次「时空回响」重置。',
         s => s.stats.resets.relic >= 1, { relicGain: 0.05 }, '奥术遗物获取 +5%');
     A('十次轮回', '累计完成 10 次重置。',
-        s => (s.stats.resets.relic + s.stats.resets.star + s.stats.resets.core) >= 10, { globalProd: 0.08 }, '所有建筑产出 +8%');
+        s => (s.stats.resets.relic + s.stats.resets.star + s.stats.resets.core + (s.stats.resets.ash || 0)) >= 10,
+        { globalProd: 0.08 }, '所有建筑产出 +8%');
     A('星辉初现', '完成一次「星辰升华」。',
         s => s.stats.resets.star >= 1, { knowledgeProd: 0.2 }, '魔法知识产出 +20%');
     A('原初回响', '完成一次「原初归寂」。',
@@ -2989,6 +3018,12 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
         costs: { 魔力: 1200, 魔晶: 80, 符文: 40 },
         batchSize: 10,
         batchDiscount: 0.1,
+        /* 英雄议会：只有上阵英雄提供完整数值，未上阵英雄只提供收藏共鸣。 */
+        rosterBaseSlots: 3,
+        rosterMaxSlots: 5,
+        collectionStep: 5,
+        collectionProd: 0.02,
+        collectionProdCap: 0.1,
         /* 非英雄结果 */
         rewardWeight: 12,
         emptyWeight: 2.7,
@@ -2997,11 +3032,17 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
         /* 幸运（luck）只影响这两档的权重；EX 连命运也改不动 */
         luckRarities: ['S', 'SS'],
         luckCap: 2,            // 幸运最多把 S / SS 权重提升到 3 倍（EX 不受影响）
-        discountCap: 0.8,      // 召唤消耗最多减免 80%
+        discountCap: 0.6,      // 召唤消耗最多减免 60%
+        /* 上阵英雄效果再乘 heroPower；总倍率封顶 2.5×，避免传承把阵容重新推成无限叠乘。 */
+        heroPowerCap: 1.5,
         awakeningMax: 5,
         awakeningStep: 0.2,    // 每级觉醒 +20%（原来 +30%，满觉 ×2.5 太强）
         /* 满觉英雄重复出现时，按单次召唤消耗的比例返还材料（不退传承资源） */
-        dupRefund: 0.5,
+        dupRefund: 0.2,
+        /* 收藏越完整，下一只英雄越难找：成本最多为基础价的 3 倍。 */
+        costPerUniqueHero: 0.02,
+        costPerAwakening: 0.005,
+        maxCollectionCostMult: 3,
         /* 资源奖励按玩家当前上限的比例发放 */
         /* 注意：这里只能放普通资源。传承资源（奥术遗物 / 星辉 / 原初之核）永远不进卡池，
            否则「重置」这条线就没有意义了——引擎里也有一道 prestige 过滤做双保险。 */
@@ -3179,6 +3220,11 @@ window.CHANGELOG_DATA = {
     "source": "CHANGELOG.md",
     "overview": [
         {
+            "version": "0.12.0",
+            "date": "2026-11-09",
+            "summary": "新增英雄议会：3～5 个出战位、同分类唯一；英雄总倍率、召唤折扣、重复返还与成本增长同步重做"
+        },
+        {
             "version": "0.11.5",
             "date": "2026-10-21",
             "summary": "秘宝顺序改为固定顺序号：装备/卸下/满库/重置都不再改变显示顺序"
@@ -3355,6 +3401,32 @@ window.CHANGELOG_DATA = {
         }
     ],
     "versions": [
+        {
+            "version": "0.12.0",
+            "date": "2026-11-09",
+            "sections": [
+                {
+                    "title": "修复",
+                    "items": [
+                        "「旅店」改由已有的「贸易学」解锁，不再引用不存在的「旅店经营」科技；68 种建筑现在都能正常进入科技与建造流程。",
+                        "自动建造在重置后的零人口状态会优先寻找住房，人口已满时也只继续扩充住房，不会再因为 <code>0 / 0<\/code> 人口而停摆。",
+                        "「十次轮回」成就与传承标签徽标现在都会统计第四层「万象归墟」重置。",
+                        "旧存档载入后会同步到当前 <code>SAVE_VERSION<\/code>；导入存档时会校验基础结构，并把资源、建筑、局部资源等关键数字规范为有限非负值。",
+                        "仓库自检会正常跟随旧仓库地址的 301 跳转，不再把有效重定向误报为失败。",
+                        "README 的永久传承数量先由 52 项校正为当时的 53 项；加入「英雄议会」后同步更新为 54 项。"
+                    ]
+                },
+                {
+                    "title": "变更",
+                    "items": [
+                        "<b>英雄议会<\/b>：新增基础 3 个、最多 5 个出战席，同分类只能上阵一位；新增传承「英雄议会」扩展 2 个席位。只有上阵英雄提供完整数值，未上阵英雄每 5 位提供 +2% 全局产出收藏共鸣，最多 +10%。",
+                        "英雄效果仍然受稀有度与觉醒加成，但英雄传承总倍率封顶 2.5×；三项英雄传承的数值已同步收缩，避免购买后大量效果被上限截断。",
+                        "召唤折扣上限由 80% 降为 60%，满觉重复返还由 50% 降为 20%；召唤成本会随不同英雄数量与总觉醒等级增长，最高为基础价的 3 倍。",
+                        "<code>SAVE_VERSION<\/code> 8 → 9：旧存档首次载入时会自动选出一套分类不重复、尽量强的初始英雄议会；新获得的英雄在有席位且分类不冲突时会自动上阵。"
+                    ]
+                }
+            ]
+        },
         {
             "version": "0.11.5",
             "date": "2026-10-21",
@@ -4117,7 +4189,7 @@ window.CHANGELOG_DATA = {
 /* ===== js/engine/state.js ===== */
 /* 游戏状态与资源管理 */
 (function () {
-    const SAVE_VERSION = 8;
+    const SAVE_VERSION = 9;
 
     /* 全局唯一状态对象（引用始终不变，便于各模块共享） */
     const GameState = {
@@ -4194,6 +4266,7 @@ window.CHANGELOG_DATA = {
         for (const k in HERO_RARITIES) byRarity[k] = 0;      // 累加统计随稀有度配置走
         return {
             owned: {},                          // 英雄 id → 觉醒等级（0~5）
+            active: [],                         // 英雄议会中的出战 id（同分类最多一位）
             pity: pity,                         // 距离上次获得该档位以上的抽数
             pulls: 0,
             byRarity: byRarity,
@@ -4322,6 +4395,8 @@ window.CHANGELOG_DATA = {
 
     window.GameState = GameState;
     window.initState = initState;
+    window.freshStats = freshStats;
+    window.freshSettings = freshSettings;
     window.freshHeroes = freshHeroes;
     window.SAVE_VERSION = SAVE_VERSION;
     window.ResourcesManager = ResourcesManager;
@@ -4343,7 +4418,7 @@ window.CHANGELOG_DATA = {
         'capPerRelic', 'knowledgeCapPerRelic', 'offlineHours',
         'artifactSlots',
         /* 建造队列与英雄召唤相关 */
-        'queueSlots', 'queueDiscount', 'powerMult', 'luck', 'summonDiscount', 'heroPower',
+        'queueSlots', 'queueDiscount', 'powerMult', 'luck', 'summonDiscount', 'heroPower', 'heroSlots',
         /* 领地 / 第四层重置 / 套装共鸣 / 轮回祝福 */
         'plotCost', 'ashGain', 'resonancePower', 'blessingOffers',
     ];
@@ -4498,10 +4573,11 @@ window.CHANGELOG_DATA = {
             for (const b of Blessings.current(state)) applyEffect(e, b.effect, 1, '祝福·' + b.name);
         }
 
-        /* 英雄：分类效果 × 稀有度倍率 × 觉醒加成 × 传承「英雄共鸣」加成 */
+        /* 英雄：只有英雄议会中的出战英雄提供完整效果。
+           分类效果 × 稀有度倍率 × 觉醒加成 × 传承加成；传承总倍率封顶 2.5×。 */
         if (state.heroes && state.heroes.owned && window.Heroes) {
-            const heroMult = 1 + (e.heroPower || 0);
-            for (const item of Heroes.ownedEffects(state)) {
+            const heroMult = 1 + Math.min(e.heroPower || 0, GACHA_CONFIG.heroPowerCap);
+            for (const item of Heroes.activeEffects(state)) {
                 const scaled = {}, plain = {};
                 for (const k in item.effect) {
                     if (k === 'queueSlots') plain[k] = item.effect[k];   // 槽位是整数，不随觉醒缩放
@@ -4510,6 +4586,7 @@ window.CHANGELOG_DATA = {
                 applyEffect(e, scaled, item.mult * heroMult, '英雄·' + item.hero.name);
                 applyEffect(e, plain, 1, '英雄·' + item.hero.name);
             }
+            applyEffect(e, Heroes.collectionEffects(state), 1, '英雄收藏共鸣');
         }
 
         /* 随机事件带来的临时效果 */
@@ -6159,7 +6236,7 @@ window.CHANGELOG_DATA = {
 /* =========================================================
    英雄与传送阵（抽卡引擎）
    英雄效果 = 分类基础效果 × 稀有度倍率 × 觉醒加成
-   卡池里除了英雄，还有资源奖励与「空」结果；并有 A / S / EX 三档保底。
+   卡池里除了英雄，还有资源奖励与「空」结果；并有 A / S / SS 三档保底。
    ========================================================= */
 (function () {
     /* 稀有度阶梯：按 config 里的定义顺序推导，避免两处各写一份对不上 */
@@ -6197,6 +6274,112 @@ window.CHANGELOG_DATA = {
     function hasMech(state, key) {
         const h = heroWithMech(key);
         return !!(h && hasHero(state, h.id));
+    }
+
+    function isGachaHero(hero) {
+        return !!hero && hero.source !== 'expedition';
+    }
+
+    function ownedGachaHeroes(state) {
+        if (!state.heroes || !state.heroes.owned) return [];
+        return HEROES_CONFIG.filter(hero => isGachaHero(hero) && hasHero(state, hero.id));
+    }
+
+    function activeSlots(state) {
+        const extra = window.EffectsManager ? EffectsManager.additive(state, 'heroSlots') : 0;
+        return Utils.clamp(
+            Math.floor(GACHA_CONFIG.rosterBaseSlots + extra),
+            GACHA_CONFIG.rosterBaseSlots,
+            GACHA_CONFIG.rosterMaxSlots
+        );
+    }
+
+    function heroScore(state, hero) {
+        const rarity = HERO_RARITIES[hero.rarity] || { mult: 1 };
+        const awaken = state.heroes && state.heroes.owned ? (state.heroes.owned[hero.id] || 0) : 0;
+        return rarity.mult * awakenMultiplier(awaken);
+    }
+
+    /* 清理无效/越界/重复分类的出战英雄。旧存档首次迁移时 autoFill=true，
+       自动选出一套尽量强且分类不重复的阵容，避免更新后突然失去全部英雄加成。 */
+    function sanitizeActive(state, autoFill) {
+        if (!state.heroes) return [];
+        if (!Array.isArray(state.heroes.active)) state.heroes.active = [];
+        const max = activeSlots(state);
+        const picked = [];
+        const categories = {};
+        for (const id of state.heroes.active) {
+            const hero = heroById(id);
+            if (!hero || !isGachaHero(hero) || !hasHero(state, id)) continue;
+            if (categories[hero.category]) continue;
+            if (picked.length >= max) break;
+            categories[hero.category] = true;
+            picked.push(id);
+        }
+        if (autoFill && picked.length < max) {
+            const rest = ownedGachaHeroes(state)
+                .filter(hero => picked.indexOf(hero.id) < 0 && !categories[hero.category])
+                .sort((a, b) => heroScore(state, b) - heroScore(state, a));
+            for (const hero of rest) {
+                if (picked.length >= max) break;
+                if (categories[hero.category]) continue;
+                categories[hero.category] = true;
+                picked.push(hero.id);
+            }
+        }
+        state.heroes.active = picked;
+        return picked;
+    }
+
+    function activeIds(state) {
+        return state.heroes && Array.isArray(state.heroes.active) ? state.heroes.active : [];
+    }
+
+    function activeHeroes(state) {
+        return activeIds(state).map(heroById).filter(Boolean);
+    }
+
+    function isActive(state, id) {
+        return activeIds(state).indexOf(id) >= 0;
+    }
+
+    function canActivate(state, id) {
+        const hero = heroById(id);
+        if (!hero || !isGachaHero(hero)) return { ok: false, msg: '这位英雄不能进入英雄议会。' };
+        if (!hasHero(state, id)) return { ok: false, msg: '尚未获得这位英雄。' };
+        if (isActive(state, id)) return { ok: false, msg: '这位英雄已经上阵。' };
+        if (activeIds(state).length >= activeSlots(state)) {
+            return { ok: false, msg: '英雄议会席位已满。' };
+        }
+        const same = activeHeroes(state).find(other => other.category === hero.category);
+        if (same) return { ok: false, msg: '同分类只能上阵一位英雄（已有「' + same.name + '」）。' };
+        return { ok: true, hero: hero };
+    }
+
+    function activate(state, id) {
+        const check = canActivate(state, id);
+        if (!check.ok) return check;
+        state.heroes.active.push(id);
+        ProductionEngine.computeProductionAndCaps(state);
+        return { ok: true, hero: check.hero, msg: check.hero.name + ' 已进入英雄议会。' };
+    }
+
+    function deactivate(state, id) {
+        if (!state.heroes || !Array.isArray(state.heroes.active)) return { ok: false };
+        const idx = state.heroes.active.indexOf(id);
+        if (idx < 0) return { ok: false, msg: '这位英雄不在议会中。' };
+        const hero = heroById(id);
+        state.heroes.active.splice(idx, 1);
+        ProductionEngine.computeProductionAndCaps(state);
+        return { ok: true, hero: hero, msg: (hero ? hero.name : '英雄') + ' 已离开英雄议会。' };
+    }
+
+    /* 新获得英雄且议会有空位、分类不冲突时自动上阵；满员后由玩家自行取舍。 */
+    function autoAssign(state, id) {
+        const check = canActivate(state, id);
+        if (!check.ok) return false;
+        state.heroes.active.push(id);
+        return true;
     }
 
     /* 从遗迹招募一只英雄：首次获得即入收藏；重复获得直接转成奥术遗物
@@ -6269,15 +6452,58 @@ window.CHANGELOG_DATA = {
         return out;
     }
 
+    /* 只有议会中的英雄提供完整效果。远征机制英雄的能力仍由远征引擎单独生效。 */
+    function activeEffects(state) {
+        const out = [];
+        for (const id of activeIds(state)) {
+            const hero = heroById(id);
+            if (!hero || !isGachaHero(hero) || !hasHero(state, id)) continue;
+            const awaken = state.heroes.owned[id] || 0;
+            out.push({
+                hero: hero,
+                awaken: awaken,
+                mult: awakenMultiplier(awaken),
+                effect: heroEffect(hero),
+            });
+        }
+        return out;
+    }
+
+    /* 未上阵英雄仍会形成收藏共鸣：每 5 位不同英雄 +2% 全局产出，最多 +10%。 */
+    function collectionEffects(state) {
+        const count = ownedGachaHeroes(state).length;
+        const steps = Math.floor(count / GACHA_CONFIG.collectionStep);
+        const value = Math.min(
+            GACHA_CONFIG.collectionProdCap,
+            steps * GACHA_CONFIG.collectionProd
+        );
+        return value > 0 ? { globalProd: value } : {};
+    }
+
+    function collectionCostMultiplier(state) {
+        let awaken = 0;
+        for (const hero of ownedGachaHeroes(state)) {
+            awaken += state.heroes.owned[hero.id] || 0;
+        }
+        const owned = ownedGachaHeroes(state).length;
+        return Math.min(
+            GACHA_CONFIG.maxCollectionCostMult,
+            1 + owned * GACHA_CONFIG.costPerUniqueHero + awaken * GACHA_CONFIG.costPerAwakening
+        );
+    }
+
     /* ---------------- 召唤消耗 ---------------- */
     function pullCost(state, count) {
         count = Math.max(1, count || 1);
         const e = EffectsManager.get(state);
         const discount = Utils.clamp(e.summonDiscount || 0, 0, GACHA_CONFIG.discountCap);
         const batchMul = count >= GACHA_CONFIG.batchSize ? (1 - GACHA_CONFIG.batchDiscount) : 1;
+        const collectionMul = collectionCostMultiplier(state);
         const cost = {};
         for (const k in GACHA_CONFIG.costs) {
-            cost[k] = Math.max(1, Math.round(GACHA_CONFIG.costs[k] * count * batchMul * (1 - discount)));
+            cost[k] = Math.max(1, Math.round(
+                GACHA_CONFIG.costs[k] * count * batchMul * collectionMul * (1 - discount)
+            ));
         }
         return cost;
     }
@@ -6387,6 +6613,7 @@ window.CHANGELOG_DATA = {
             if (owned[id] === undefined) {
                 owned[id] = 0;
                 result.isNew = true;
+                autoAssign(state, id);
             } else if (owned[id] < GACHA_CONFIG.awakeningMax) {
                 owned[id]++;
                 result.awaken = owned[id];
@@ -6456,6 +6683,10 @@ window.CHANGELOG_DATA = {
             dupRefunds: h.dupRefunds || 0,
             pity: h.pity,
             fullCollection: owned >= total,
+            rosterActive: activeIds(state).length,
+            rosterSlots: activeSlots(state),
+            collectionProd: collectionEffects(state).globalProd || 0,
+            collectionCostMult: collectionCostMultiplier(state),
         };
     }
 
@@ -6486,6 +6717,9 @@ window.CHANGELOG_DATA = {
         luckMultiplier, effectiveDiscount, rarityChance,
         hasHero, heroMech, expeditionHeroFor, recruit,
         heroWithMech, hasMech, pickHero,
+        isGachaHero, ownedGachaHeroes, activeSlots, sanitizeActive,
+        activeIds, activeHeroes, isActive, canActivate, activate, deactivate,
+        autoAssign, activeEffects, collectionEffects, collectionCostMultiplier,
     };
 })();
 
@@ -7135,6 +7369,7 @@ window.CHANGELOG_DATA = {
         }
         const lostHeroes = Object.keys(state.heroes.owned).length - Object.keys(keptHeroes).length;
         state.heroes.owned = keptHeroes;
+        if (window.Heroes && Heroes.sanitizeActive) Heroes.sanitizeActive(state, true);
         if (lostHeroes > 0) {
             EventEngine.addLog(state, '🕯️ ' + lostHeroes + ' 位英雄留在了上一轮（只有跨越时间线的英雄不会失去）。');
         }
@@ -7233,11 +7468,24 @@ window.CHANGELOG_DATA = {
         if (!state.settings.autoBuild) return null;
         if (!EffectsManager.hasSpecial(state, 'autoBuild')) return null;
         if (QueueEngine.isFull(state)) return null;                       // 队列满了就先等
-        if (!EffectsManager.hasSpecial(state, 'perfectEfficiency') && state.localResources.population.used >= state.localResources.population.capacity) return null;
+        const population = state.localResources.population;
+        const populationFull = !EffectsManager.hasSpecial(state, 'perfectEfficiency') &&
+            population.used + 1e-9 >= population.capacity;
         let best = null, bestPrice = null;
         for (const name in state.buildings) {
             const b = state.buildings[name];
             if (!b.unlocked || b.visible === false) continue;
+            const cfg = BUILDINGS_CONFIG[name];
+            if (!cfg) continue;
+            if (populationFull) {
+                /* 人口不足时只允许扩住房；否则重置后的 0/0 会被误判成
+                   「人口已满」，自动建造永远等不到第一座帐篷。 */
+                const active = ProductionEngine.activeConfig(cfg, b);
+                const provides = typeof active.providesLocal === 'function'
+                    ? active.providesLocal(state)
+                    : (active.providesLocal || {});
+                if (!(provides.population > 0)) continue;
+            }
             const price = ProductionEngine.buildingPrice(state, name);
             if (!ResourcesManager.canAfford(price)) continue;
             let total = 0;
@@ -7361,20 +7609,72 @@ window.CHANGELOG_DATA = {
         return !!readRaw();
     }
 
+    function plainObject(value) {
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    }
+    function finiteNumber(value, fallback) {
+        return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+    }
+    function nonNegative(value, fallback) {
+        return Math.max(0, finiteNumber(value, fallback));
+    }
+    function wholeNonNegative(value, fallback) {
+        return Math.max(0, Math.floor(finiteNumber(value, fallback)));
+    }
+
     /* 把存档数据应用到全局状态（缺失字段用默认值补齐） */
     function applyData(state, data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new Error('存档根节点必须是对象。');
+        }
         initState();
         for (const k in data) {
             if (k === 'effects') continue;
             state[k] = data[k];
         }
+        /* 无论来源版本多旧，载入完成后都以当前结构版本保存。 */
+        state.version = SAVE_VERSION;
+        let needsRosterMigration = false;
+        for (const key of ['resources', 'localResources', 'buildings', 'techs', 'upgrades',
+            'policies', 'permanent', 'achievements', 'challenges']) {
+            state[key] = plainObject(state[key]);
+        }
         /* 兼容新增内容 */
         for (const k in RESOURCES_CONFIG) {
-            if (!state.resources[k]) state.resources[k] = { amount: 0, cap: RESOURCES_CONFIG[k].cap, baseCap: RESOURCES_CONFIG[k].cap, production: 0, visible: false };
+            if (!state.resources[k] || typeof state.resources[k] !== 'object' || Array.isArray(state.resources[k])) {
+                state.resources[k] = { amount: 0, cap: RESOURCES_CONFIG[k].cap, baseCap: RESOURCES_CONFIG[k].cap, production: 0, visible: false };
+            }
+            const r = state.resources[k];
+            const cfg = RESOURCES_CONFIG[k];
+            r.amount = nonNegative(r.amount, 0);
+            r.cap = nonNegative(r.cap, cfg.cap);
+            r.baseCap = nonNegative(r.baseCap, cfg.cap);
+            r.production = finiteNumber(r.production, 0);
+            r.visible = !!r.visible;
+        }
+        for (const k in LOCAL_RESOURCES_CONFIG) {
+            if (!state.localResources[k] || typeof state.localResources[k] !== 'object' || Array.isArray(state.localResources[k])) {
+                state.localResources[k] = { amount: 0, capacity: 0, used: 0, visible: k === 'population' };
+            }
+            const r = state.localResources[k];
+            r.amount = nonNegative(r.amount, 0);
+            r.capacity = nonNegative(r.capacity, 0);
+            r.used = nonNegative(r.used, 0);
+            r.visible = !!r.visible;
         }
         for (const k in BUILDINGS_CONFIG) {
-            if (!state.buildings[k]) state.buildings[k] = { count: 0, active: 0, visible: false, locked: false, price: {}, efficiency: 1, mode: 0 };
-            else if (typeof state.buildings[k].mode !== 'number') state.buildings[k].mode = 0;
+            if (!state.buildings[k] || typeof state.buildings[k] !== 'object' || Array.isArray(state.buildings[k])) {
+                state.buildings[k] = { count: 0, active: 0, visible: false, locked: false, price: {}, efficiency: 1, mode: 0 };
+            }
+            const b = state.buildings[k];
+            b.count = wholeNonNegative(b.count, 0);
+            b.active = Math.min(b.count, wholeNonNegative(b.active, 0));
+            b.visible = !!b.visible;
+            b.unlocked = !!b.unlocked;
+            b.locked = !!b.locked;
+            b.price = plainObject(b.price);
+            b.efficiency = Utils.clamp(finiteNumber(b.efficiency, 1), 0, 1);
+            b.mode = Math.max(0, Math.floor(finiteNumber(b.mode, 0)));
         }
         /* 建筑拆分迁移（写成幂等的：迁移过的存档再迁一次不会有任何变化）：
            旧的「元素祭坛」本来是一个建筑三种模式（模式是全体共用的），现在拆成火 / 水 / 土三座独立建筑，
@@ -7407,13 +7707,51 @@ window.CHANGELOG_DATA = {
                 legacyObs.active = 0;
             }
         }
-        for (const k in TECHS_CONFIG) if (!state.techs[k]) state.techs[k] = { researched: false, visible: false };
-        for (const k in UPGRADES_CONFIG) if (!state.upgrades[k]) state.upgrades[k] = { level: 0, visible: false, price: {} };
-        for (const k in POLICIES_CONFIG) if (!state.policies[k]) state.policies[k] = { value: POLICIES_CONFIG[k].def, visible: false };
-        for (const k in PERMANENT_CONFIG) if (!state.permanent[k]) state.permanent[k] = { level: 0, researched: false };
-        for (const c of CHALLENGES_CONFIG) if (!state.challenges[c.id]) state.challenges[c.id] = { active: false, completed: false };
-        if (!state.artifacts) state.artifacts = { inventory: [], equipped: [], slots: 3 };
+        for (const k in TECHS_CONFIG) {
+            if (!state.techs[k] || typeof state.techs[k] !== 'object' || Array.isArray(state.techs[k])) {
+                state.techs[k] = { researched: false, visible: false };
+            }
+            state.techs[k].researched = !!state.techs[k].researched;
+            state.techs[k].visible = !!state.techs[k].visible;
+        }
+        for (const k in UPGRADES_CONFIG) {
+            if (!state.upgrades[k] || typeof state.upgrades[k] !== 'object' || Array.isArray(state.upgrades[k])) {
+                state.upgrades[k] = { level: 0, visible: false, price: {} };
+            }
+            const u = state.upgrades[k];
+            u.level = Math.min(UPGRADES_CONFIG[k].cap, wholeNonNegative(u.level, 0));
+            u.visible = !!u.visible;
+            u.price = plainObject(u.price);
+        }
+        for (const k in POLICIES_CONFIG) {
+            const cfg = POLICIES_CONFIG[k];
+            if (!state.policies[k] || typeof state.policies[k] !== 'object' || Array.isArray(state.policies[k])) {
+                state.policies[k] = { value: cfg.def, visible: false };
+            }
+            const p = state.policies[k];
+            p.value = Utils.clamp(finiteNumber(p.value, cfg.def), cfg.min, cfg.max);
+            p.visible = !!p.visible;
+        }
+        for (const k in PERMANENT_CONFIG) {
+            if (!state.permanent[k] || typeof state.permanent[k] !== 'object' || Array.isArray(state.permanent[k])) {
+                state.permanent[k] = { level: 0, researched: false };
+            }
+            const p = state.permanent[k];
+            p.level = Math.min(PERMANENT_CONFIG[k].max, wholeNonNegative(p.level, 0));
+            p.researched = !!p.researched;
+        }
+        for (const c of CHALLENGES_CONFIG) {
+            if (!state.challenges[c.id] || typeof state.challenges[c.id] !== 'object' || Array.isArray(state.challenges[c.id])) {
+                state.challenges[c.id] = { active: false, completed: false };
+            }
+            state.challenges[c.id].active = !!state.challenges[c.id].active;
+            state.challenges[c.id].completed = !!state.challenges[c.id].completed;
+        }
+        state.artifacts = plainObject(state.artifacts);
+        if (!Array.isArray(state.artifacts.inventory)) state.artifacts.inventory = [];
         if (!Array.isArray(state.artifacts.equipped)) state.artifacts.equipped = [];
+        state.artifacts.equipped = state.artifacts.equipped.filter(art => art && typeof art === 'object');
+        state.artifacts.slots = Math.min(5, Math.max(3, wholeNonNegative(state.artifacts.slots, 3)));
         /* 旧秘宝里指向「元素祭坛」的词条改指火之祭坛（其它建筑名没变） */
         const fixBuildingKeys = art => {
             if (!art || !Array.isArray(art.effects)) return;
@@ -7430,9 +7768,14 @@ window.CHANGELOG_DATA = {
         };
         if (Array.isArray(state.artifacts.inventory)) state.artifacts.inventory.forEach(fixBuildingKeys);
         state.artifacts.equipped.forEach(fixBuildingKeys);
-        if (!state.queue || !Array.isArray(state.queue.items)) state.queue = { items: [] };
+        state.queue = plainObject(state.queue);
+        if (!Array.isArray(state.queue.items)) state.queue.items = [];
+        state.queue.items = state.queue.items.filter(it =>
+            it && typeof it === 'object' &&
+            ['building', 'tech', 'upgrade'].indexOf(it.kind) >= 0 &&
+            typeof it.name === 'string');
         /* 轮回祝福：旧档没有这个字段（本轮视为未选祝福，下一次重置才会有候选） */
-        state.run = state.run || {};
+        state.run = plainObject(state.run);
         if (!Array.isArray(state.run.blessings)) state.run.blessings = [];
         if (!Array.isArray(state.run.offers)) state.run.offers = [];
         const blessingOk = id => !window.Blessings || !!Blessings.byId(id);
@@ -7442,10 +7785,16 @@ window.CHANGELOG_DATA = {
            v1.1「先付款、后施工」与 v1.2「等资源 → 施工」两代存档里的订单，
            统一转成 v1.3 的「等材料的订单」；已经付过款的把材料退回，避免重复扣费。 */
         for (const it of state.queue.items) {
+            it.count = Math.max(1, Math.min(25, wholeNonNegative(it.count, 1)));
+            if (it.seq) {
+                it.remaining = Math.min(it.count, wholeNonNegative(it.remaining, it.count));
+                it.built = Math.min(it.count, wholeNonNegative(it.built, 0));
+            }
             if (it.state === 'building' && it.cost) {
+                it.cost = plainObject(it.cost);
                 for (const k in it.cost) {
                     const r = state.resources[k];
-                    if (r) r.amount = Math.min(r.cap, r.amount + it.cost[k]);
+                    if (r) r.amount = Math.min(r.cap, r.amount + nonNegative(it.cost[k], 0));
                 }
             }
             delete it.state;
@@ -7453,14 +7802,23 @@ window.CHANGELOG_DATA = {
             delete it.start;
             delete it.end;
             it.cost = null;
-            if (!it.est) it.est = {};
+            it.est = plainObject(it.est);
         }
-        if (!state.heroes) state.heroes = freshHeroes();
+        if (!state.heroes || typeof state.heroes !== 'object' || Array.isArray(state.heroes)) {
+            state.heroes = freshHeroes();
+        }
         else {
-            if (!state.heroes.owned) state.heroes.owned = {};
-            if (!state.heroes.pity) state.heroes.pity = {};
-            if (state.heroes.pulls === undefined) state.heroes.pulls = 0;
-            if (!state.heroes.byRarity) state.heroes.byRarity = {};
+            needsRosterMigration = !Array.isArray(state.heroes.active);
+            state.heroes.owned = plainObject(state.heroes.owned);
+            for (const id in state.heroes.owned) {
+                state.heroes.owned[id] = Math.min(
+                    GACHA_CONFIG.awakeningMax,
+                    wholeNonNegative(state.heroes.owned[id], 0)
+                );
+            }
+            state.heroes.pity = plainObject(state.heroes.pity);
+            state.heroes.pulls = wholeNonNegative(state.heroes.pulls, 0);
+            state.heroes.byRarity = plainObject(state.heroes.byRarity);
             /* 稀有度改版（旧档只迁移一次）：旧档里的「EX」是现在的「SS」，
                保底计数、获得次数与历史记录都要搬过来，否则老玩家的进度会白丢。
                新版自己的 EX 记录不会再被改写。 */
@@ -7474,13 +7832,21 @@ window.CHANGELOG_DATA = {
                 state.heroes.rarityMigrated = true;
             }
             delete state.heroes.pity.EX;
-            for (const k in GACHA_CONFIG.pity) if (state.heroes.pity[k] === undefined) state.heroes.pity[k] = 0;
-            for (const k in HERO_RARITIES) if (state.heroes.byRarity[k] === undefined) state.heroes.byRarity[k] = 0;
-            if (state.heroes.dupRelics === undefined) state.heroes.dupRelics = 0;
-            if (state.heroes.dupRefunds === undefined) state.heroes.dupRefunds = 0;
+            for (const k in GACHA_CONFIG.pity) {
+                state.heroes.pity[k] = wholeNonNegative(state.heroes.pity[k], 0);
+            }
+            for (const k in HERO_RARITIES) {
+                state.heroes.byRarity[k] = wholeNonNegative(state.heroes.byRarity[k], 0);
+            }
+            state.heroes.dupRelics = wholeNonNegative(state.heroes.dupRelics, 0);
+            state.heroes.dupRefunds = wholeNonNegative(state.heroes.dupRefunds, 0);
             if (!Array.isArray(state.heroes.history)) state.heroes.history = [];
+            state.heroes.history = state.heroes.history.filter(h => h && typeof h === 'object');
         }
-        if (!state.expedition) state.expedition = { active: [], auto: false, history: [], mastery: {}, dry: 0 };
+        state.expedition = plainObject(state.expedition);
+        if (!state.expedition.active && state.expedition.active !== 0) {
+            state.expedition.active = [];
+        }
         /* 远征结构改版：以前只能同时派一支队伍（active 是单个对象），现在是一组队伍。
            旧档里正在外面的那支队伍包进数组继续跑，不会丢。 */
         if (state.expedition.active && !Array.isArray(state.expedition.active)) {
@@ -7488,31 +7854,69 @@ window.CHANGELOG_DATA = {
         }
         if (!Array.isArray(state.expedition.active)) state.expedition.active = [];
         if (!Array.isArray(state.expedition.history)) state.expedition.history = [];
-        if (!state.expedition.mastery || typeof state.expedition.mastery !== 'object') state.expedition.mastery = {};
-        if (typeof state.expedition.dry !== 'number') state.expedition.dry = 0;
-        if (!state.stats) state.stats = { playSeconds: 0, resets: { relic: 0, star: 0, core: 0, ash: 0 }, expeditions: 0, expeditionsFailed: 0, artifactsFound: 0, artifactsFiltered: 0, maxChallengeStars: 0, events: 0, history: [] };
-        if (state.stats.artifactsFiltered === undefined) state.stats.artifactsFiltered = 0;
-        state.stats.resets = state.stats.resets || {};
-        for (const k of ['relic', 'star', 'core', 'ash']) {
-            if (state.stats.resets[k] === undefined) state.stats.resets[k] = 0;
+        state.expedition.mastery = plainObject(state.expedition.mastery);
+        state.expedition.dry = wholeNonNegative(state.expedition.dry, 0);
+        state.stats = plainObject(state.stats);
+        const fresh = freshStats();
+        for (const k in fresh) {
+            if (state.stats[k] === undefined) state.stats[k] = fresh[k];
         }
+        for (const k of ['playSeconds', 'expeditions', 'expeditionsFailed', 'artifactsFound',
+            'artifactsFiltered', 'maxChallengeStars', 'events', 'peakPopulation', 'peakKnowledge',
+            'totalBuildingBuilt']) {
+            state.stats[k] = wholeNonNegative(state.stats[k], 0);
+        }
+        state.stats.resets = plainObject(state.stats.resets);
+        for (const k of ['relic', 'star', 'core', 'ash']) {
+            state.stats.resets[k] = wholeNonNegative(state.stats.resets[k], 0);
+        }
+        if (!Array.isArray(state.stats.history)) state.stats.history = [];
+        state.stats.history = state.stats.history.filter(h => h && typeof h === 'object');
         /* 领地：旧档没有这个字段 */
-        state.plots = state.plots || {};
+        state.plots = plainObject(state.plots);
         if (!Array.isArray(state.plots.claimed)) state.plots.claimed = [];
         if (window.Plots) state.plots.claimed = state.plots.claimed.filter(id => !!Plots.byId(id));
-        if (!state.settings) state.settings = { theme: 'dark', autosave: true, autoBuild: true, autoExpedition: true, buyAmount: 1 };
+        state.settings = plainObject(state.settings);
+        const freshSettingsData = freshSettings();
+        for (const k in freshSettingsData) {
+            if (state.settings[k] === undefined) state.settings[k] = freshSettingsData[k];
+        }
         if (state.settings.autoUpgrade === undefined) state.settings.autoUpgrade = true;
         if (!state.settings.artifactFilter || typeof state.settings.artifactFilter !== 'object') {
             state.settings.artifactFilter = { enabled: false, tiers: [], sets: [], negative: false };
         }
-        if (!state.market) state.market = { resources: {}, heat: {}, volume: 0, trades: 0 };
+        const filter = state.settings.artifactFilter;
+        filter.enabled = !!filter.enabled;
+        filter.negative = !!filter.negative;
+        if (!Array.isArray(filter.tiers)) filter.tiers = [];
+        if (!Array.isArray(filter.sets)) filter.sets = [];
+        filter.tiers = filter.tiers.map(Number).filter(tier => Number.isInteger(tier) && tier >= 1 && tier <= 6);
+        filter.sets = filter.sets.filter(set => typeof set === 'string');
+        state.market = plainObject(state.market);
+        state.market.resources = plainObject(state.market.resources);
+        state.market.heat = plainObject(state.market.heat);
+        state.market.volume = nonNegative(state.market.volume, 0);
+        state.market.trades = wholeNonNegative(state.market.trades, 0);
         for (const k in RESOURCES_CONFIG) {
-            if (!RESOURCES_CONFIG[k].prestige && !state.market.resources[k]) state.market.resources[k] = { mode: 'off', level: 1 };
-            if (state.market.heat[k] === undefined) state.market.heat[k] = 1;
+            if (!RESOURCES_CONFIG[k].prestige) {
+                if (!state.market.resources[k] || typeof state.market.resources[k] !== 'object' || Array.isArray(state.market.resources[k])) {
+                    state.market.resources[k] = { mode: 'off', level: 1 };
+                }
+                if (['off', 'buy', 'sell'].indexOf(state.market.resources[k].mode) < 0) {
+                    state.market.resources[k].mode = 'off';
+                }
+                state.market.resources[k].level = Math.max(1, wholeNonNegative(state.market.resources[k].level, 1));
+            }
+            state.market.heat[k] = nonNegative(state.market.heat[k], 1);
         }
         if (!Array.isArray(state.activeEffects)) state.activeEffects = [];
+        state.activeEffects = state.activeEffects.filter(e => e && typeof e === 'object');
         if (!Array.isArray(state.eventLogs)) state.eventLogs = [];
+        state.eventLogs = state.eventLogs.filter(line => typeof line === 'string');
         if (state.pendingEvent === undefined) state.pendingEvent = null;
+        if (window.Heroes && Heroes.sanitizeActive) {
+            Heroes.sanitizeActive(state, needsRosterMigration);
+        }
         ProductionEngine.updatePrices(state);
         ProductionEngine.computeProductionAndCaps(state);
     }
@@ -8055,6 +8459,7 @@ window.CHANGELOG_DATA = {
             else if (key === 'artifactSlots') out.push('秘宝装备槽 +' + v);
             else if (key === 'powerMult') out.push('军力 ' + U.fmtPct(v, 1));
             else if (key === 'queueSlots') out.push('建造队列 +' + v + ' 槽位');
+            else if (key === 'heroSlots') out.push('英雄出战位 +' + v);
             else if (key === 'queueDiscount') out.push('队列订单材料 ' + U.fmtPct(-v, 1));
             else if (key === 'luck') out.push('召唤运气 +' + v.toFixed(2));
             else if (key === 'summonDiscount') out.push('召唤消耗 ' + U.fmtPct(-v, 1));
@@ -8529,11 +8934,13 @@ window.CHANGELOG_DATA = {
                     html += '<div class="kv"><span>状态</span><span class="pos">机制已生效</span></div>';
                 } else {
                     html += '<div class="kv"><span>觉醒等级</span><span class="gold">' + owned + ' / ' + GACHA_CONFIG.awakeningMax + '</span></div>';
+                    html += '<div class="kv"><span>英雄议会</span><span class="' +
+                        (Heroes.isActive(s, hero.id) ? 'pos">已上阵' : 'dim">未上阵 · 仅提供收藏共鸣') + '</span></div>';
                     for (const line of (window.TabSummon ? TabSummon.effectLines(hero, owned) : [])) {
                         html += '<div class="kv"><span>' + G.esc(line) + '</span><span></span></div>';
                     }
                     html += '<hr><div class="dim">重复召唤会提升觉醒等级（每级 +' +
-                        Math.round(GACHA_CONFIG.awakeningStep * 100) + '%），满觉后再抽到会转化为奥术遗物。</div>';
+                        Math.round(GACHA_CONFIG.awakeningStep * 100) + '%），满觉后再抽到会返还一部分召唤材料。</div>';
                 }
             }
             return html;
@@ -9788,6 +10195,36 @@ window.CHANGELOG_DATA = {
         return '<span class="rar" style="--rar:' + r.color + '">' + r.name + '</span>';
     }
 
+    function rosterPanel(state) {
+        const slots = Heroes.activeSlots(state);
+        const active = Heroes.activeHeroes(state);
+        const collection = Heroes.collectionEffects(state).globalProd || 0;
+        let html = '<div class="section-title">英雄议会　' + active.length + ' / ' + slots +
+            '<span class="right" style="font-size:.72rem;color:var(--text-dim)">同分类最多一位</span></div>';
+        html += '<div class="roster-grid">';
+        for (let i = 0; i < slots; i++) {
+            const hero = active[i];
+            if (!hero) {
+                html += '<div class="roster-slot empty"><span class="roster-index">席位 ' + (i + 1) + '</span>' +
+                    '<b>等待英雄回应</b><span>从下方已获得英雄中选择「上阵」</span></div>';
+                continue;
+            }
+            const rarity = HERO_RARITIES[hero.rarity];
+            const category = HERO_CATEGORIES[hero.category];
+            const awaken = state.heroes.owned[hero.id] || 0;
+            html += '<div class="roster-slot filled" style="--rar:' + rarity.color + '" data-tip="hero|' + G.esc(hero.id) + '">' +
+                '<div class="roster-top"><span class="rar" style="--rar:' + rarity.color + '">' + rarity.name + '</span>' +
+                '<span class="roster-index">席位 ' + (i + 1) + '</span></div>' +
+                '<div class="roster-name">' + G.esc(hero.name) + '</div>' +
+                '<div class="roster-meta">' + category.icon + ' ' + G.esc(hero.category) + ' · 觉醒 ' + awaken + '</div>' +
+                '<button class="btn tiny roster-remove" data-act="heroUnequip|' + G.esc(hero.id) + '">下阵</button></div>';
+        }
+        html += '</div><div class="hint">只有议会中的英雄提供完整效果。每 ' + GACHA_CONFIG.collectionStep +
+            ' 位不同英雄提供 +' + U.fmtPct(GACHA_CONFIG.collectionProd, 0) + ' 全局产出收藏共鸣，最多 +' +
+            U.fmtPct(GACHA_CONFIG.collectionProdCap, 0) + '；当前 +' + U.fmtPct(collection, 0) + '。</div>';
+        return html;
+    }
+
     function effectLines(hero, awaken) {
         const mult = Heroes.awakenMultiplier(awaken || 0);
         const lines = G.effectLines(Heroes.heroEffect(hero));
@@ -9872,13 +10309,16 @@ window.CHANGELOG_DATA = {
     }
 
     function heroCard(hero) {
-        const owned = GameState.heroes.owned[hero.id];
+        const s = GameState;
+        const owned = s.heroes.owned[hero.id];
         const has = owned !== undefined;
         const r = HERO_RARITIES[hero.rarity];
         const cat = HERO_CATEGORIES[hero.category];
         const mech = window.Heroes ? Heroes.heroMech(hero) : null;
         const isDrop = hero.source === 'expedition';
-        let html = '<div class="hero-card ' + (has ? 'owned' : 'locked') + '" data-tip="hero|' + G.esc(hero.id) + '" style="--rar:' + r.color + '">';
+        const active = !isDrop && Heroes.isActive(s, hero.id);
+        let html = '<div class="hero-card ' + (has ? 'owned' : 'locked') + (active ? ' in-roster' : '') +
+            '" data-tip="hero|' + G.esc(hero.id) + '" style="--rar:' + r.color + '">';
         html += '<div class="hero-head"><span class="hero-rar">' + r.name + '</span>' +
             '<span class="hero-cat">' + cat.icon + ' ' + G.esc(cat.key) + '</span>' +
             (isDrop ? '<span class="hero-awaken">遗迹限定</span>' : (has ? '<span class="hero-awaken">觉醒 ' + owned + '</span>' : '')) + '</div>';
@@ -9897,6 +10337,13 @@ window.CHANGELOG_DATA = {
             html += '<div class="hero-eff dim"><div class="row"><span class="k">基础效果</span><span class="v">' +
                 G.esc(G.effectLines(Heroes.heroEffect(hero)).join('；')) + '</span></div></div>';
         }
+        if (has && !isDrop) {
+            const check = active ? { ok: false, msg: '这位英雄已经上阵。' } : Heroes.canActivate(s, hero.id);
+            html += '<div class="hero-actions"><button class="btn tiny ' + (active ? '' : 'primary') + '" ' +
+                (check.ok || active ? 'data-act="' + (active ? 'heroUnequip' : 'heroEquip') + '|' + G.esc(hero.id) + '"' : 'disabled') +
+                ' title="' + G.esc(active ? '离开英雄议会' : (check.msg || '进入英雄议会')) + '">' +
+                (active ? '下阵' : '上阵') + '</button></div>';
+        }
         html += '</div>';
         return html;
     }
@@ -9913,11 +10360,14 @@ window.CHANGELOG_DATA = {
         const can10 = ResourcesManager.canAfford(cost10);
         const luckMult = Heroes.luckMultiplier(s);
         const discount = Heroes.effectiveDiscount(s);
+        const costMult = Heroes.collectionCostMultiplier(s);
 
         let html = '<div class="tab-intro">传送阵把别处的「可能性」拉到这里：你召唤到的是其它时间线里活下来的英雄。' +
             '英雄分为 <b>C / B / A / S / SS / EX</b> 六档，档位越高效果越强、也越难遇到；' +
             '重复召唤到同一位英雄会提升<b>觉醒等级</b>（每级效果 +' + Math.round(GACHA_CONFIG.awakeningStep * 100) + '%，最高 ' +
             GACHA_CONFIG.awakeningMax + ' 级），满觉后再抽到会<b>返还一部分召唤材料</b>。<br>' +
+            '只有<b>英雄议会</b>中的出战英雄提供完整数值；基础 3 席，最多扩展到 5 席，同分类只能上阵一位。' +
+            '未上阵英雄会形成少量、封顶的收藏共鸣。<br>' +
             '卡池里除了英雄，还有资源馈赠与<b>空</b>（什么都没抽到）。<br>' +
             '最高一档 <b>EX</b> 是跨越时间线的存在：<b>没有保底</b>、概率极低，' +
             '但它一旦落到你手上就属于所有时间线——永久保留，重置也不会失去。<br>' +
@@ -9936,8 +10386,12 @@ window.CHANGELOG_DATA = {
         html += '<div class="summon-cost">十连消耗：' + G.costHtml(cost10) + '</div>';
         html += '<div class="hint">召唤运气：S / SS 权重 ×' + luckMult.toFixed(2) + '（上限 ×' +
             (1 + GACHA_CONFIG.luckCap).toFixed(1) + '）　召唤折扣 −' + U.fmtPct(discount, 0) +
-            '（上限 −' + U.fmtPct(GACHA_CONFIG.discountCap, 0) + '）　累计召唤 ' + U.fmtInt(st.pulls) + ' 次</div>';
+            '（上限 −' + U.fmtPct(GACHA_CONFIG.discountCap, 0) + '）　收藏成本 ×' + costMult.toFixed(2) +
+            '（上限 ×' + GACHA_CONFIG.maxCollectionCostMult.toFixed(1) + '）　累计召唤 ' + U.fmtInt(st.pulls) + ' 次</div>';
         html += '</div></div>';
+
+        /* 英雄议会 */
+        html += rosterPanel(s);
 
         /* 保底进度 */
         html += '<div class="section-title">保底进度</div><div class="pity-grid">';
@@ -9958,7 +10412,9 @@ window.CHANGELOG_DATA = {
         else html += '<div class="summon-log">' + s.heroes.history.slice(0, 12).map(historyCard).join('') + '</div>';
 
         /* 英雄殿堂 */
-        html += '<div class="section-title">英雄殿堂　' + st.owned + ' / ' + st.total + '</div>';
+        html += '<div class="section-title">英雄殿堂　' + st.owned + ' / ' + st.total +
+            '<span class="right" style="font-size:.72rem;color:var(--text-dim)">出战 ' +
+            st.rosterActive + ' / ' + st.rosterSlots + '</span></div>';
         for (const rarity of RARITY_ORDER) {
             const list = HEROES_CONFIG.filter(h => h.rarity === rarity);
             if (!list.length) continue;
@@ -9976,11 +10432,13 @@ window.CHANGELOG_DATA = {
                 U.fmtInt(s.heroes.byRarity[rarity] || 0) + ' 次</span></div>';
         }
         html += '<div class="row"><span class="k">满觉重复返还材料</span><span class="v">' + U.fmtInt(st.dupRefunds) + ' 次</span></div>';
+        html += '<div class="row"><span class="k">英雄收藏共鸣</span><span class="v">产出 +' +
+            U.fmtPct(st.collectionProd, 0) + '</span></div>';
         html += '</div>';
         return html;
     }
 
-    window.TabSummon = { renderSummon, showResults, heroCard, rarityTag, effectLines };
+    window.TabSummon = { renderSummon, showResults, heroCard, rarityTag, effectLines, rosterPanel };
 })();
 
 </script>
@@ -10198,7 +10656,8 @@ window.CHANGELOG_DATA = {
         }
         out.upgrades = upReady;
         const avail = Actions.resetAvailability(s);
-        out.ascend = (avail.relic ? 1 : 0) + (avail.star ? 1 : 0) + (avail.core ? 1 : 0);
+        out.ascend = (avail.relic ? 1 : 0) + (avail.star ? 1 : 0) +
+            (avail.core ? 1 : 0) + (avail.ash ? 1 : 0);
         if (s.pendingEvent) out.expedition = 0;
         let regions = 0;
         for (const r of EXPEDITIONS_CONFIG) if (ExpeditionEngine.canStart(s, r).ok) regions++;
@@ -10364,6 +10823,16 @@ window.CHANGELOG_DATA = {
                 /* 结果用一个浮窗展示（英雄按等级分好组），要玩家自己按按钮才关掉 */
                 if (window.TabSummon && TabSummon.showResults) TabSummon.showResults(s, r);
                 else G.toast('🔮 召唤 ×' + r.results.length, r.best === 'EX' ? 'gold' : '');
+                break;
+            }
+            case 'heroEquip': {
+                const r = Heroes.activate(s, arg1);
+                G.toast(r.msg || '', r.ok ? 'gold' : 'bad');
+                break;
+            }
+            case 'heroUnequip': {
+                const r = Heroes.deactivate(s, arg1);
+                G.toast(r.msg || '', r.ok ? '' : 'bad');
                 break;
             }
             case 'queuecancel': {

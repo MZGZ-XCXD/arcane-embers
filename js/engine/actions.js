@@ -238,6 +238,7 @@
         }
         const lostHeroes = Object.keys(state.heroes.owned).length - Object.keys(keptHeroes).length;
         state.heroes.owned = keptHeroes;
+        if (window.Heroes && Heroes.sanitizeActive) Heroes.sanitizeActive(state, true);
         if (lostHeroes > 0) {
             EventEngine.addLog(state, '🕯️ ' + lostHeroes + ' 位英雄留在了上一轮（只有跨越时间线的英雄不会失去）。');
         }
@@ -336,11 +337,24 @@
         if (!state.settings.autoBuild) return null;
         if (!EffectsManager.hasSpecial(state, 'autoBuild')) return null;
         if (QueueEngine.isFull(state)) return null;                       // 队列满了就先等
-        if (!EffectsManager.hasSpecial(state, 'perfectEfficiency') && state.localResources.population.used >= state.localResources.population.capacity) return null;
+        const population = state.localResources.population;
+        const populationFull = !EffectsManager.hasSpecial(state, 'perfectEfficiency') &&
+            population.used + 1e-9 >= population.capacity;
         let best = null, bestPrice = null;
         for (const name in state.buildings) {
             const b = state.buildings[name];
             if (!b.unlocked || b.visible === false) continue;
+            const cfg = BUILDINGS_CONFIG[name];
+            if (!cfg) continue;
+            if (populationFull) {
+                /* 人口不足时只允许扩住房；否则重置后的 0/0 会被误判成
+                   「人口已满」，自动建造永远等不到第一座帐篷。 */
+                const active = ProductionEngine.activeConfig(cfg, b);
+                const provides = typeof active.providesLocal === 'function'
+                    ? active.providesLocal(state)
+                    : (active.providesLocal || {});
+                if (!(provides.population > 0)) continue;
+            }
             const price = ProductionEngine.buildingPrice(state, name);
             if (!ResourcesManager.canAfford(price)) continue;
             let total = 0;

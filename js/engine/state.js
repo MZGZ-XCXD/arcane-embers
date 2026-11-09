@@ -1,6 +1,6 @@
 /* 游戏状态与资源管理 */
 (function () {
-    const SAVE_VERSION = 8;
+    const SAVE_VERSION = 9;
 
     /* 全局唯一状态对象（引用始终不变，便于各模块共享） */
     const GameState = {
@@ -77,6 +77,7 @@
         for (const k in HERO_RARITIES) byRarity[k] = 0;      // 累加统计随稀有度配置走
         return {
             owned: {},                          // 英雄 id → 觉醒等级（0~5）
+            active: [],                         // 英雄议会中的出战 id（同分类最多一位）
             pity: pity,                         // 距离上次获得该档位以上的抽数
             pulls: 0,
             byRarity: byRarity,
@@ -205,6 +206,8 @@
 
     window.GameState = GameState;
     window.initState = initState;
+    window.freshStats = freshStats;
+    window.freshSettings = freshSettings;
     window.freshHeroes = freshHeroes;
     window.SAVE_VERSION = SAVE_VERSION;
     window.ResourcesManager = ResourcesManager;

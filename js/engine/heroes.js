@@ -1,7 +1,7 @@
 /* =========================================================
    英雄与传送阵（抽卡引擎）
    英雄效果 = 分类基础效果 × 稀有度倍率 × 觉醒加成
-   卡池里除了英雄，还有资源奖励与「空」结果；并有 A / S / EX 三档保底。
+   卡池里除了英雄，还有资源奖励与「空」结果；并有 A / S / SS 三档保底。
    ========================================================= */
 (function () {
     /* 稀有度阶梯：按 config 里的定义顺序推导，避免两处各写一份对不上 */
@@ -39,6 +39,112 @@
     function hasMech(state, key) {
         const h = heroWithMech(key);
         return !!(h && hasHero(state, h.id));
+    }
+
+    function isGachaHero(hero) {
+        return !!hero && hero.source !== 'expedition';
+    }
+
+    function ownedGachaHeroes(state) {
+        if (!state.heroes || !state.heroes.owned) return [];
+        return HEROES_CONFIG.filter(hero => isGachaHero(hero) && hasHero(state, hero.id));
+    }
+
+    function activeSlots(state) {
+        const extra = window.EffectsManager ? EffectsManager.additive(state, 'heroSlots') : 0;
+        return Utils.clamp(
+            Math.floor(GACHA_CONFIG.rosterBaseSlots + extra),
+            GACHA_CONFIG.rosterBaseSlots,
+            GACHA_CONFIG.rosterMaxSlots
+        );
+    }
+
+    function heroScore(state, hero) {
+        const rarity = HERO_RARITIES[hero.rarity] || { mult: 1 };
+        const awaken = state.heroes && state.heroes.owned ? (state.heroes.owned[hero.id] || 0) : 0;
+        return rarity.mult * awakenMultiplier(awaken);
+    }
+
+    /* 清理无效/越界/重复分类的出战英雄。旧存档首次迁移时 autoFill=true，
+       自动选出一套尽量强且分类不重复的阵容，避免更新后突然失去全部英雄加成。 */
+    function sanitizeActive(state, autoFill) {
+        if (!state.heroes) return [];
+        if (!Array.isArray(state.heroes.active)) state.heroes.active = [];
+        const max = activeSlots(state);
+        const picked = [];
+        const categories = {};
+        for (const id of state.heroes.active) {
+            const hero = heroById(id);
+            if (!hero || !isGachaHero(hero) || !hasHero(state, id)) continue;
+            if (categories[hero.category]) continue;
+            if (picked.length >= max) break;
+            categories[hero.category] = true;
+            picked.push(id);
+        }
+        if (autoFill && picked.length < max) {
+            const rest = ownedGachaHeroes(state)
+                .filter(hero => picked.indexOf(hero.id) < 0 && !categories[hero.category])
+                .sort((a, b) => heroScore(state, b) - heroScore(state, a));
+            for (const hero of rest) {
+                if (picked.length >= max) break;
+                if (categories[hero.category]) continue;
+                categories[hero.category] = true;
+                picked.push(hero.id);
+            }
+        }
+        state.heroes.active = picked;
+        return picked;
+    }
+
+    function activeIds(state) {
+        return state.heroes && Array.isArray(state.heroes.active) ? state.heroes.active : [];
+    }
+
+    function activeHeroes(state) {
+        return activeIds(state).map(heroById).filter(Boolean);
+    }
+
+    function isActive(state, id) {
+        return activeIds(state).indexOf(id) >= 0;
+    }
+
+    function canActivate(state, id) {
+        const hero = heroById(id);
+        if (!hero || !isGachaHero(hero)) return { ok: false, msg: '这位英雄不能进入英雄议会。' };
+        if (!hasHero(state, id)) return { ok: false, msg: '尚未获得这位英雄。' };
+        if (isActive(state, id)) return { ok: false, msg: '这位英雄已经上阵。' };
+        if (activeIds(state).length >= activeSlots(state)) {
+            return { ok: false, msg: '英雄议会席位已满。' };
+        }
+        const same = activeHeroes(state).find(other => other.category === hero.category);
+        if (same) return { ok: false, msg: '同分类只能上阵一位英雄（已有「' + same.name + '」）。' };
+        return { ok: true, hero: hero };
+    }
+
+    function activate(state, id) {
+        const check = canActivate(state, id);
+        if (!check.ok) return check;
+        state.heroes.active.push(id);
+        ProductionEngine.computeProductionAndCaps(state);
+        return { ok: true, hero: check.hero, msg: check.hero.name + ' 已进入英雄议会。' };
+    }
+
+    function deactivate(state, id) {
+        if (!state.heroes || !Array.isArray(state.heroes.active)) return { ok: false };
+        const idx = state.heroes.active.indexOf(id);
+        if (idx < 0) return { ok: false, msg: '这位英雄不在议会中。' };
+        const hero = heroById(id);
+        state.heroes.active.splice(idx, 1);
+        ProductionEngine.computeProductionAndCaps(state);
+        return { ok: true, hero: hero, msg: (hero ? hero.name : '英雄') + ' 已离开英雄议会。' };
+    }
+
+    /* 新获得英雄且议会有空位、分类不冲突时自动上阵；满员后由玩家自行取舍。 */
+    function autoAssign(state, id) {
+        const check = canActivate(state, id);
+        if (!check.ok) return false;
+        state.heroes.active.push(id);
+        return true;
     }
 
     /* 从遗迹招募一只英雄：首次获得即入收藏；重复获得直接转成奥术遗物
@@ -111,15 +217,58 @@
         return out;
     }
 
+    /* 只有议会中的英雄提供完整效果。远征机制英雄的能力仍由远征引擎单独生效。 */
+    function activeEffects(state) {
+        const out = [];
+        for (const id of activeIds(state)) {
+            const hero = heroById(id);
+            if (!hero || !isGachaHero(hero) || !hasHero(state, id)) continue;
+            const awaken = state.heroes.owned[id] || 0;
+            out.push({
+                hero: hero,
+                awaken: awaken,
+                mult: awakenMultiplier(awaken),
+                effect: heroEffect(hero),
+            });
+        }
+        return out;
+    }
+
+    /* 未上阵英雄仍会形成收藏共鸣：每 5 位不同英雄 +2% 全局产出，最多 +10%。 */
+    function collectionEffects(state) {
+        const count = ownedGachaHeroes(state).length;
+        const steps = Math.floor(count / GACHA_CONFIG.collectionStep);
+        const value = Math.min(
+            GACHA_CONFIG.collectionProdCap,
+            steps * GACHA_CONFIG.collectionProd
+        );
+        return value > 0 ? { globalProd: value } : {};
+    }
+
+    function collectionCostMultiplier(state) {
+        let awaken = 0;
+        for (const hero of ownedGachaHeroes(state)) {
+            awaken += state.heroes.owned[hero.id] || 0;
+        }
+        const owned = ownedGachaHeroes(state).length;
+        return Math.min(
+            GACHA_CONFIG.maxCollectionCostMult,
+            1 + owned * GACHA_CONFIG.costPerUniqueHero + awaken * GACHA_CONFIG.costPerAwakening
+        );
+    }
+
     /* ---------------- 召唤消耗 ---------------- */
     function pullCost(state, count) {
         count = Math.max(1, count || 1);
         const e = EffectsManager.get(state);
         const discount = Utils.clamp(e.summonDiscount || 0, 0, GACHA_CONFIG.discountCap);
         const batchMul = count >= GACHA_CONFIG.batchSize ? (1 - GACHA_CONFIG.batchDiscount) : 1;
+        const collectionMul = collectionCostMultiplier(state);
         const cost = {};
         for (const k in GACHA_CONFIG.costs) {
-            cost[k] = Math.max(1, Math.round(GACHA_CONFIG.costs[k] * count * batchMul * (1 - discount)));
+            cost[k] = Math.max(1, Math.round(
+                GACHA_CONFIG.costs[k] * count * batchMul * collectionMul * (1 - discount)
+            ));
         }
         return cost;
     }
@@ -229,6 +378,7 @@
             if (owned[id] === undefined) {
                 owned[id] = 0;
                 result.isNew = true;
+                autoAssign(state, id);
             } else if (owned[id] < GACHA_CONFIG.awakeningMax) {
                 owned[id]++;
                 result.awaken = owned[id];
@@ -298,6 +448,10 @@
             dupRefunds: h.dupRefunds || 0,
             pity: h.pity,
             fullCollection: owned >= total,
+            rosterActive: activeIds(state).length,
+            rosterSlots: activeSlots(state),
+            collectionProd: collectionEffects(state).globalProd || 0,
+            collectionCostMult: collectionCostMultiplier(state),
         };
     }
 
@@ -328,5 +482,8 @@
         luckMultiplier, effectiveDiscount, rarityChance,
         hasHero, heroMech, expeditionHeroFor, recruit,
         heroWithMech, hasMech, pickHero,
+        isGachaHero, ownedGachaHeroes, activeSlots, sanitizeActive,
+        activeIds, activeHeroes, isActive, canActivate, activate, deactivate,
+        autoAssign, activeEffects, collectionEffects, collectionCostMultiplier,
     };
 })();

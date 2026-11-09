@@ -44,7 +44,8 @@
         }
         out.upgrades = upReady;
         const avail = Actions.resetAvailability(s);
-        out.ascend = (avail.relic ? 1 : 0) + (avail.star ? 1 : 0) + (avail.core ? 1 : 0);
+        out.ascend = (avail.relic ? 1 : 0) + (avail.star ? 1 : 0) +
+            (avail.core ? 1 : 0) + (avail.ash ? 1 : 0);
         if (s.pendingEvent) out.expedition = 0;
         let regions = 0;
         for (const r of EXPEDITIONS_CONFIG) if (ExpeditionEngine.canStart(s, r).ok) regions++;
@@ -210,6 +211,16 @@
                 /* 结果用一个浮窗展示（英雄按等级分好组），要玩家自己按按钮才关掉 */
                 if (window.TabSummon && TabSummon.showResults) TabSummon.showResults(s, r);
                 else G.toast('🔮 召唤 ×' + r.results.length, r.best === 'EX' ? 'gold' : '');
+                break;
+            }
+            case 'heroEquip': {
+                const r = Heroes.activate(s, arg1);
+                G.toast(r.msg || '', r.ok ? 'gold' : 'bad');
+                break;
+            }
+            case 'heroUnequip': {
+                const r = Heroes.deactivate(s, arg1);
+                G.toast(r.msg || '', r.ok ? '' : 'bad');
                 break;
             }
             case 'queuecancel': {

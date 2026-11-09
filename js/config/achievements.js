@@ -38,7 +38,8 @@
     A('第一次回响', '完成一次「时空回响」重置。',
         s => s.stats.resets.relic >= 1, { relicGain: 0.05 }, '奥术遗物获取 +5%');
     A('十次轮回', '累计完成 10 次重置。',
-        s => (s.stats.resets.relic + s.stats.resets.star + s.stats.resets.core) >= 10, { globalProd: 0.08 }, '所有建筑产出 +8%');
+        s => (s.stats.resets.relic + s.stats.resets.star + s.stats.resets.core + (s.stats.resets.ash || 0)) >= 10,
+        { globalProd: 0.08 }, '所有建筑产出 +8%');
     A('星辉初现', '完成一次「星辰升华」。',
         s => s.stats.resets.star >= 1, { knowledgeProd: 0.2 }, '魔法知识产出 +20%');
     A('原初回响', '完成一次「原初归寂」。',

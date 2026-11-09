@@ -147,6 +147,12 @@
         costs: { 魔力: 1200, 魔晶: 80, 符文: 40 },
         batchSize: 10,
         batchDiscount: 0.1,
+        /* 英雄议会：只有上阵英雄提供完整数值，未上阵英雄只提供收藏共鸣。 */
+        rosterBaseSlots: 3,
+        rosterMaxSlots: 5,
+        collectionStep: 5,
+        collectionProd: 0.02,
+        collectionProdCap: 0.1,
         /* 非英雄结果 */
         rewardWeight: 12,
         emptyWeight: 2.7,
@@ -155,11 +161,17 @@
         /* 幸运（luck）只影响这两档的权重；EX 连命运也改不动 */
         luckRarities: ['S', 'SS'],
         luckCap: 2,            // 幸运最多把 S / SS 权重提升到 3 倍（EX 不受影响）
-        discountCap: 0.8,      // 召唤消耗最多减免 80%
+        discountCap: 0.6,      // 召唤消耗最多减免 60%
+        /* 上阵英雄效果再乘 heroPower；总倍率封顶 2.5×，避免传承把阵容重新推成无限叠乘。 */
+        heroPowerCap: 1.5,
         awakeningMax: 5,
         awakeningStep: 0.2,    // 每级觉醒 +20%（原来 +30%，满觉 ×2.5 太强）
         /* 满觉英雄重复出现时，按单次召唤消耗的比例返还材料（不退传承资源） */
-        dupRefund: 0.5,
+        dupRefund: 0.2,
+        /* 收藏越完整，下一只英雄越难找：成本最多为基础价的 3 倍。 */
+        costPerUniqueHero: 0.02,
+        costPerAwakening: 0.005,
+        maxCollectionCostMult: 3,
         /* 资源奖励按玩家当前上限的比例发放 */
         /* 注意：这里只能放普通资源。传承资源（奥术遗物 / 星辉 / 原初之核）永远不进卡池，
            否则「重置」这条线就没有意义了——引擎里也有一道 prestige 过滤做双保险。 */

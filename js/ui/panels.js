@@ -438,11 +438,13 @@
                     html += '<div class="kv"><span>状态</span><span class="pos">机制已生效</span></div>';
                 } else {
                     html += '<div class="kv"><span>觉醒等级</span><span class="gold">' + owned + ' / ' + GACHA_CONFIG.awakeningMax + '</span></div>';
+                    html += '<div class="kv"><span>英雄议会</span><span class="' +
+                        (Heroes.isActive(s, hero.id) ? 'pos">已上阵' : 'dim">未上阵 · 仅提供收藏共鸣') + '</span></div>';
                     for (const line of (window.TabSummon ? TabSummon.effectLines(hero, owned) : [])) {
                         html += '<div class="kv"><span>' + G.esc(line) + '</span><span></span></div>';
                     }
                     html += '<hr><div class="dim">重复召唤会提升觉醒等级（每级 +' +
-                        Math.round(GACHA_CONFIG.awakeningStep * 100) + '%），满觉后再抽到会转化为奥术遗物。</div>';
+                        Math.round(GACHA_CONFIG.awakeningStep * 100) + '%），满觉后再抽到会返还一部分召唤材料。</div>';
                 }
             }
             return html;
