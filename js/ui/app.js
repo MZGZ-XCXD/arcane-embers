@@ -301,7 +301,7 @@
                 break;
             }
             case 'save':
-                G.toast(SaveEngine.save(s) ? '已保存。' : '保存失败（浏览器限制了本地存储）。', 'gold');
+                manualSave();
                 break;
             case 'pause':
                 setPaused(!s.paused);
@@ -536,7 +536,20 @@
             '</div>'
         );
     }
+    function manualSave() {
+        function commit() {
+            GameLoop.sync();
+            const ok = SaveEngine.save(GameState);
+            G.toast(ok ? '已保存。' : '保存失败（浏览器限制了本地存储）。', ok ? 'gold' : 'bad');
+            render(true);
+        }
+        if (SaveEngine.hasConflict()) {
+            G.confirmBox('存档已变化', '其他页面更改了本地存档。刷新可读取新进度，也可以先导出本页进度。确定用本页进度覆盖本地存档吗？', commit, '覆盖存档');
+        } else commit();
+    }
+
     function setPaused(paused) {
+        GameLoop.sync();
         GameState.paused = !!paused;
         if (GameState.paused) showPauseModal();
         else G.closeModal();
@@ -561,8 +574,7 @@
             e.preventDefault();
         }
         if (e.key === 's' && (e.ctrlKey || e.metaKey)) {
-            SaveEngine.save(GameState);
-            G.toast('已保存。');
+            manualSave();
             e.preventDefault();
         }
     });
@@ -586,7 +598,7 @@
         wrap.querySelector('button').addEventListener('click', () => {
             if (wrap.querySelector('#welcome-skip').checked) {
                 GameState.settings.hideWelcome = true;
-                SaveEngine.save(GameState);
+                if (!SaveEngine.hasConflict()) SaveEngine.save(GameState);
             }
         });
     }

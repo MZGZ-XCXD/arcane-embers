@@ -9,6 +9,9 @@
         let html = '<div class="section-title">存档</div><div class="settings-card">';
         html += '<div class="hint">进度保存在浏览器本地（启用自动保存后，每 25 秒和离开页面时保存）。' +
             '也可以导出成一段文本自己收好，或者把导出的文本粘贴回来覆盖当前进度。</div>';
+        if (SaveEngine.hasConflict()) {
+            html += '<div class="hint mt6">⚠ 其他页面已更改存档，本页停止自动保存。可先导出本页进度，再刷新读取新存档。</div>';
+        }
         html += '<div class="btn-row mt6">';
         html += '<button class="btn" data-act="save">💾 立即保存</button>';
         html += '<button class="btn" data-act="modal|export">📤 导出存档</button>';
@@ -96,9 +99,10 @@
                 (s.settings.autoBlueprint ? '停止自动重建' : '开启自动重建') + '</button>';
             html += '</div>';
         } else html += '<div class="hint">🔒 购买传承「自动研习」后，可记录建筑和科技，供下一轮自动重建。</div>';
-        html += '<div class="hint mt6">离线收益上限 ' + (2 + EffectsManager.additive(s, 'offlineHours')) + ' 小时（' +
+        html += '<div class="hint mt6">切到其他网页或最小化时，生产、订单和远征继续运行。浏览器冻结页面时，恢复后补算。手动暂停期间不结算。</div>';
+        html += '<div class="hint mt6">关闭页面后，离线收益上限 ' + (2 + EffectsManager.additive(s, 'offlineHours')) + ' 小时（' +
             (EffectsManager.hasSpecial(s, 'offlinePerfect') ? '100%' : '50%') + ' 效率）。' +
-            '离线推进已排队的订单，暂停时不结算。键盘：数字键 1-9 与 0 切换标签页，空格暂停，Ctrl+S 保存。</div>';
+            '离线只推进已有订单，不新增自动订单。数字键 1-9 与 0 切换标签页，空格暂停，Ctrl+S 保存。</div>';
         html += '</div>';
         return html;
     }

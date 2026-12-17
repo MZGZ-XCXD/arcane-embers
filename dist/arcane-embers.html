@@ -3232,6 +3232,11 @@ window.CHANGELOG_DATA = {
     "source": "CHANGELOG.md",
     "overview": [
         {
+            "version": "0.13.1",
+            "date": "2026-12-17",
+            "summary": "切到其他网页或最小化后继续挂机，冻结后补算，旧页不再自动覆盖其他页面的存档"
+        },
+        {
             "version": "0.13.0",
             "date": "2026-12-17",
             "summary": "新增重建蓝图、导入前备份与恢复，离线可完成订单，统一材料折扣，调整中后期传承收益"
@@ -3418,6 +3423,20 @@ window.CHANGELOG_DATA = {
         }
     ],
     "versions": [
+        {
+            "version": "0.13.1",
+            "date": "2026-12-17",
+            "sections": [
+                {
+                    "title": "修复",
+                    "items": [
+                        "保留游戏标签页，切到其他网页或最小化后，生产、订单、远征和已开启的自动操作继续运行。手动暂停期间不计时。",
+                        "浏览器暂时冻结页面后，恢复时按在线规则补算。长时间冻结会分段估算，自动操作次数和产量可能与前台有差异。关闭或丢弃页面后重载仍按离线规则结算。",
+                        "其他游戏页更改存档后，旧页停止自动保存，手动覆盖前会提示确认。读档保留累计游玩时长中的小数秒。"
+                    ]
+                }
+            ]
+        },
         {
             "version": "0.13.0",
             "date": "2026-12-17",
@@ -7729,6 +7748,8 @@ window.CHANGELOG_DATA = {
     const SAVE_KEY = 'arcane-embers-save';
     const HISTORY_KEY = SAVE_KEY + '-history';
     let clearing = false;
+    // 只在内存中记录本页上次读取或写入的原文。另一标签页更新或清档后，旧页不得自动覆盖。
+    let knownSave = null;
     const LEGACY_SAVE_KEYS = ['magic-rebuilder-save'];
 
     function readRaw() {
@@ -7759,13 +7780,24 @@ window.CHANGELOG_DATA = {
     function save(state) {
         if (clearing) return false;
         try {
-            localStorage.setItem(SAVE_KEY, serialize(state));
+            const raw = serialize(state);
+            localStorage.setItem(SAVE_KEY, raw);
+            knownSave = raw;
             state.lastSave = state.lastTick = Date.now();
             return true;
         } catch (e) {
             console.warn('保存失败', e);
             return false;
         }
+    }
+
+    function hasConflict() {
+        try { return localStorage.getItem(SAVE_KEY) !== knownSave; }
+        catch (e) { return false; }
+    }
+
+    function autosave(state) {
+        return state.settings.autosave && !hasConflict() && save(state);
     }
 
     function hasSave() {
@@ -8031,7 +8063,8 @@ window.CHANGELOG_DATA = {
         for (const k in fresh) {
             if (state.stats[k] === undefined) state.stats[k] = fresh[k];
         }
-        for (const k of ['playSeconds', 'expeditions', 'expeditionsFailed', 'artifactsFound',
+        state.stats.playSeconds = nonNegative(state.stats.playSeconds, 0);
+        for (const k of ['expeditions', 'expeditionsFailed', 'artifactsFound',
             'artifactsFiltered', 'maxChallengeStars', 'events', 'peakPopulation', 'peakKnowledge',
             'totalBuildingBuilt']) {
             state.stats[k] = wholeNonNegative(state.stats[k], 0);
@@ -8114,11 +8147,13 @@ window.CHANGELOG_DATA = {
             const savedAt = finiteNumber(data.lastSave, 0) || finiteNumber(data.lastTick, 0);
             const seconds = savedAt > 0 ? Math.max(0, (Date.now() - savedAt) / 1000) : 0;
             applyData(state, data);
+            knownSave = found.key === SAVE_KEY ? found.raw : null;
             state.pendingEvent = null;
             state.offlineReport = null;
-            if (seconds >= 60 && !state.paused) {
-                applyOffline(state, seconds);
-                if (state.settings.autosave && found.key === SAVE_KEY) save(state);
+            if (seconds >= 60 && !state.paused) applyOffline(state, seconds);
+            // 打开另一份游戏时，让原来挂在后台的页面识别出进度已由新页面接管。
+            if (found.key === SAVE_KEY && (state.offlineReport || (window.document && !document.hidden))) {
+                autosave(state);
             }
             state.lastTick = Date.now();
             if (found.key !== SAVE_KEY && save(state)) {
@@ -8279,7 +8314,7 @@ window.CHANGELOG_DATA = {
         location.reload();
     }
 
-    window.SaveEngine = { save, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
+    window.SaveEngine = { save, autosave, hasConflict, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
 })();
 
 </script>
@@ -8289,7 +8324,8 @@ window.CHANGELOG_DATA = {
 (function () {
     const state = GameState;
     let last = 0;
-    let acc = 0;
+    let backgroundTimer = null;
+    let catchingUp = false;
     let autosaveAcc = 0;
     let secondAcc = 0;
     let renderAcc = 0;
@@ -8316,7 +8352,7 @@ window.CHANGELOG_DATA = {
         const gdt = dt * speed;
 
         TradeEngine.tick(state, gdt);
-        ProductionEngine.computeProductionAndCaps(state);
+        ProductionEngine.computeProductionAndCaps(state, gdt);
 
         ProductionEngine.accrue(state, gdt);
 
@@ -8361,59 +8397,113 @@ window.CHANGELOG_DATA = {
         EventEngine.tick(state, gdt);
     }
 
-    function tick(now) {
-        if (!running) return;
-        const dtReal = last ? Math.min(1.5, (now - last) / 1000) : 0;
-        last = now;
+    function checkProgress() {
+        AchievementEngine.check(state);
+        const stars = Actions.activeStars(state);
+        if (stars > state.stats.maxChallengeStars) state.stats.maxChallengeStars = stars;
+        state.stats.peakPopulation = Math.max(state.stats.peakPopulation || 0, state.localResources.population.capacity);
+        state.stats.peakKnowledge = Math.max(state.stats.peakKnowledge || 0, state.resources['魔法知识'].cap);
+    }
 
-        if (!state.paused) {
-            /* 分段推进，保证计算稳定 */
-            acc += dtReal;
-            let guard = 0;
-            while (acc > 0.0001 && guard++ < 40) {
-                const step = Math.min(0.1, acc);
-                safeCall('advance', () => advance(step));
-                acc -= step;
+    function automate() {
+        Actions.autoBuildStep(state);
+        Actions.autoExpeditionStep(state);
+        Actions.autoUpgradeStep(state);
+    }
+
+    function simulate(seconds) {
+        // 常规帧、后台定时器和恢复后的补算共用在线规则。长时间冻结时放大步长，
+        // 限制单次计算量，仍计入全部时间，每步最多检查一次自动操作。
+        const maxSteps = 1500;
+        const maxStep = Math.max(0.1, seconds / 1200);
+        let left = seconds;
+        for (let i = 0; left > 1e-8 && i < maxSteps; i++) {
+            let step = Math.min(maxStep, left);
+            if (step > 0.1) {
+                const speed = state.speed || 1;
+                for (const effect of state.activeEffects) {
+                    if (effect.remain > 0) step = Math.min(step, effect.remain / speed);
+                }
+                for (const party of state.expedition.active) {
+                    if (party && party.endDay > state.gameDays) step = Math.min(step, (party.endDay - state.gameDays) / speed);
+                }
             }
-            secondAcc += dtReal;
-            if (secondAcc >= 1) {
-                secondAcc = 0;
-                AchievementEngine.check(state);
-                const stars = Actions.activeStars(state);
-                if (stars > state.stats.maxChallengeStars) state.stats.maxChallengeStars = stars;
-                state.stats.peakPopulation = Math.max(state.stats.peakPopulation || 0, state.localResources.population.capacity);
-                state.stats.peakKnowledge = Math.max(state.stats.peakKnowledge || 0, state.resources['魔法知识'].cap);
+            // 额外留出分段处理效果到期、远征归来的余量。
+            step = Math.max(step, left / (maxSteps - i));
+            safeCall('advance', () => advance(step));
+            left -= step;
+            secondAcc += step;
+            if (secondAcc >= 1 - 1e-8) {
+                secondAcc -= Math.floor(secondAcc + 1e-8);
+                safeCall('achievements', checkProgress);
             }
-            autoBuildAcc += dtReal;
-            if (autoBuildAcc >= 0.5) {
-                autoBuildAcc = 0;
-                Actions.autoBuildStep(state);
-                Actions.autoExpeditionStep(state);
-                Actions.autoUpgradeStep(state);
-            }
-            autosaveAcc += dtReal;
-            if (autosaveAcc >= 25 && state.settings.autosave) {
-                autosaveAcc = 0;
-                SaveEngine.save(state);
+            autoBuildAcc += step;
+            if (autoBuildAcc >= 0.5 - 1e-8) {
+                autoBuildAcc -= Math.floor((autoBuildAcc + 1e-8) / 0.5) * 0.5;
+                safeCall('automation', automate);
             }
         }
+    }
 
-        renderAcc += dtReal;
-        if (renderAcc >= 0.1) {
+    // 只由这一个时钟消费时间。即使切页、定时器和动画帧紧挨着触发也不会重复发放。
+    function sync({ checkpoint = false, redraw = false } = {}) {
+        if (!running) return;
+        const now = performance.now();
+        const elapsed = Math.max(0, (now - last) / 1000);
+        last = now;
+        if (!state.paused && elapsed > 0) {
+            catchingUp = elapsed > 1.5;
+            try { simulate(elapsed); }
+            finally { catchingUp = false; }
+            autosaveAcc += elapsed;
+        }
+        if (checkpoint || autosaveAcc >= 25) {
+            autosaveAcc = 0;
+            SaveEngine.autosave(state);
+        }
+        renderAcc += elapsed;
+        if (!document.hidden && (redraw || renderAcc >= 0.1)) {
             renderAcc = 0;
             if (window.UI && UI.render) safeCall('render', () => UI.render());
         }
+    }
+
+    function tick() {
         requestAnimationFrame(tick);
+        if (!document.hidden) sync();
+    }
+
+    function visibilityChanged() {
+        if (document.hidden) {
+            if (backgroundTimer === null) {
+                backgroundTimer = setInterval(() => { if (document.hidden) sync(); }, 1000);
+            }
+        } else if (backgroundTimer !== null) {
+            clearInterval(backgroundTimer);
+            backgroundTimer = null;
+        }
+        sync({ checkpoint: document.hidden, redraw: !document.hidden });
+        if (!document.hidden && state.settings.autosave && SaveEngine.hasConflict() && window.UI && UI.toast) {
+            UI.toast('其他页面已更改存档，本页停止自动保存。刷新可读取新进度。', 'bad');
+        }
     }
 
     function start() {
         if (running) return;
         running = true;
-        last = 0;
+        last = performance.now();
+        document.addEventListener('visibilitychange', visibilityChanged);
+        window.addEventListener('pageshow', e => { if (e.persisted) visibilityChanged(); });
+        window.addEventListener('pagehide', () => sync({ checkpoint: true }));
+        if (document.hidden) visibilityChanged();
         requestAnimationFrame(tick);
     }
 
-    window.GameLoop = { start, advance, get running() { return running; } };
+    window.GameLoop = {
+        start, advance, sync,
+        get running() { return running; },
+        get catchingUp() { return catchingUp; },
+    };
 })();
 
 </script>
@@ -8531,6 +8621,7 @@ window.CHANGELOG_DATA = {
     /* ---------------- 浮层提示 ---------------- */
     const toastRoot = document.getElementById('toast-root');
     function toast(msg, type) {
+        if (document.hidden || (window.GameLoop && GameLoop.catchingUp)) return;
         const node = h('<div class="toast ' + (type || '') + '">' + esc(msg) + '</div>');
         toastRoot.appendChild(node);
         setTimeout(() => { node.style.transition = 'opacity .4s'; node.style.opacity = '0'; }, 2600);
@@ -10730,6 +10821,9 @@ window.CHANGELOG_DATA = {
         let html = '<div class="section-title">存档</div><div class="settings-card">';
         html += '<div class="hint">进度保存在浏览器本地（启用自动保存后，每 25 秒和离开页面时保存）。' +
             '也可以导出成一段文本自己收好，或者把导出的文本粘贴回来覆盖当前进度。</div>';
+        if (SaveEngine.hasConflict()) {
+            html += '<div class="hint mt6">⚠ 其他页面已更改存档，本页停止自动保存。可先导出本页进度，再刷新读取新存档。</div>';
+        }
         html += '<div class="btn-row mt6">';
         html += '<button class="btn" data-act="save">💾 立即保存</button>';
         html += '<button class="btn" data-act="modal|export">📤 导出存档</button>';
@@ -10817,9 +10911,10 @@ window.CHANGELOG_DATA = {
                 (s.settings.autoBlueprint ? '停止自动重建' : '开启自动重建') + '</button>';
             html += '</div>';
         } else html += '<div class="hint">🔒 购买传承「自动研习」后，可记录建筑和科技，供下一轮自动重建。</div>';
-        html += '<div class="hint mt6">离线收益上限 ' + (2 + EffectsManager.additive(s, 'offlineHours')) + ' 小时（' +
+        html += '<div class="hint mt6">切到其他网页或最小化时，生产、订单和远征继续运行。浏览器冻结页面时，恢复后补算。手动暂停期间不结算。</div>';
+        html += '<div class="hint mt6">关闭页面后，离线收益上限 ' + (2 + EffectsManager.additive(s, 'offlineHours')) + ' 小时（' +
             (EffectsManager.hasSpecial(s, 'offlinePerfect') ? '100%' : '50%') + ' 效率）。' +
-            '离线推进已排队的订单，暂停时不结算。键盘：数字键 1-9 与 0 切换标签页，空格暂停，Ctrl+S 保存。</div>';
+            '离线只推进已有订单，不新增自动订单。数字键 1-9 与 0 切换标签页，空格暂停，Ctrl+S 保存。</div>';
         html += '</div>';
         return html;
     }
@@ -11217,7 +11312,7 @@ window.CHANGELOG_DATA = {
                 break;
             }
             case 'save':
-                G.toast(SaveEngine.save(s) ? '已保存。' : '保存失败（浏览器限制了本地存储）。', 'gold');
+                manualSave();
                 break;
             case 'pause':
                 setPaused(!s.paused);
@@ -11452,7 +11547,20 @@ window.CHANGELOG_DATA = {
             '</div>'
         );
     }
+    function manualSave() {
+        function commit() {
+            GameLoop.sync();
+            const ok = SaveEngine.save(GameState);
+            G.toast(ok ? '已保存。' : '保存失败（浏览器限制了本地存储）。', ok ? 'gold' : 'bad');
+            render(true);
+        }
+        if (SaveEngine.hasConflict()) {
+            G.confirmBox('存档已变化', '其他页面更改了本地存档。刷新可读取新进度，也可以先导出本页进度。确定用本页进度覆盖本地存档吗？', commit, '覆盖存档');
+        } else commit();
+    }
+
     function setPaused(paused) {
+        GameLoop.sync();
         GameState.paused = !!paused;
         if (GameState.paused) showPauseModal();
         else G.closeModal();
@@ -11477,8 +11585,7 @@ window.CHANGELOG_DATA = {
             e.preventDefault();
         }
         if (e.key === 's' && (e.ctrlKey || e.metaKey)) {
-            SaveEngine.save(GameState);
-            G.toast('已保存。');
+            manualSave();
             e.preventDefault();
         }
     });
@@ -11502,7 +11609,7 @@ window.CHANGELOG_DATA = {
         wrap.querySelector('button').addEventListener('click', () => {
             if (wrap.querySelector('#welcome-skip').checked) {
                 GameState.settings.hideWelcome = true;
-                SaveEngine.save(GameState);
+                if (!SaveEngine.hasConflict()) SaveEngine.save(GameState);
             }
         });
     }
@@ -11531,6 +11638,7 @@ window.CHANGELOG_DATA = {
 
     App.applyTheme();
     App.render();
+    /* 切页、离开和返回时由主循环统一校准时间并按设置存档。 */
     GameLoop.start();
 
     /* 首次进入：引导 */
@@ -11540,13 +11648,6 @@ window.CHANGELOG_DATA = {
         setTimeout(() => Panels.offlineModal(), 350);
     }
 
-    /* 离开页面时保存 */
-    window.addEventListener('beforeunload', () => {
-        if (s.settings.autosave) SaveEngine.save(s);
-    });
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden && s.settings.autosave) SaveEngine.save(s);
-    });
     window.addEventListener('error', e => {
         console.error('运行时错误', e.error || e.message);
     });

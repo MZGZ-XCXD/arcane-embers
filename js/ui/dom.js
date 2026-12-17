@@ -108,6 +108,7 @@
     /* ---------------- 浮层提示 ---------------- */
     const toastRoot = document.getElementById('toast-root');
     function toast(msg, type) {
+        if (document.hidden || (window.GameLoop && GameLoop.catchingUp)) return;
         const node = h('<div class="toast ' + (type || '') + '">' + esc(msg) + '</div>');
         toastRoot.appendChild(node);
         setTimeout(() => { node.style.transition = 'opacity .4s'; node.style.opacity = '0'; }, 2600);

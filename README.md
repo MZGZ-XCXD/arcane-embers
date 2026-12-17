@@ -6,9 +6,15 @@
 > 旧名《魔法重建者 / Arcane Rebuilder》，自 v0.1.1 起更名为《**秘法余烬 / Arcane Embers**》，
 > 玩法、存档与代码结构都保持连续（旧存档会自动迁移）。
 
-## v0.13.0 · 重建蓝图与存档保护
+## v0.13.1 · 切到其他标签页也能挂机
 
-[在线游玩](https://mzgz-xcxd.github.io/arcane-embers/) · [下载离线单文件](https://github.com/MZGZ-XCXD/arcane-embers/releases/download/v0.13.0/arcane-embers.html) · [版本公告](https://github.com/MZGZ-XCXD/arcane-embers/releases/tag/v0.13.0) · [完整更新日志](CHANGELOG.md)
+[在线游玩](https://mzgz-xcxd.github.io/arcane-embers/) · [下载离线单文件](https://github.com/MZGZ-XCXD/arcane-embers/releases/download/v0.13.1/arcane-embers.html) · [版本公告](https://github.com/MZGZ-XCXD/arcane-embers/releases/tag/v0.13.1) · [完整更新日志](CHANGELOG.md)
+
+* **后台运行**　保留游戏标签页，切到其他网页或最小化窗口，资源生产、订单、远征和已开启的自动操作都会继续。手动暂停时停止计时。
+* **冻结后补算**　浏览器暂时冻结页面时，恢复后按在线规则补算。长时间冻结会分段估算，自动操作次数和产量可能与一直开在前台有差异。关闭页面或标签页被浏览器丢弃后重新加载，仍按离线规则结算。
+* **多标签页存档保护**　其他游戏页更新本地存档后，旧页会停止自动保存。可先导出旧页进度，再刷新读取新存档。
+
+### v0.13.0 · 重建蓝图与存档保护
 
 * **自动重建**　解锁「自动研习」后，到「设置 → 重建蓝图」记录当前科技和建筑，再开启自动重建。它优先处理手动订单，接管自动建造并暂停自动买升级。蓝图会跨轮保留，普通科技需要满足前置并正常支付材料。
 * **导入保护**　导入或恢复前在当前浏览器自动保留进度。最近 3 份可从「设置 → 本地备份」恢复。清除存档、清除站点数据或更换浏览器都会影响备份可用性，跨设备请使用导出。旧版本已经覆盖的存档无法追溯。
@@ -56,7 +62,7 @@
 
 在「设置」里可以找回导入前的备份、记录重建蓝图，也可以查看历次更新。
 
-![v0.13.0 设置、本地备份与重建蓝图](screenshots/settings.jpg)
+![v0.13.1 设置、后台运行说明与重建蓝图](screenshots/settings.jpg)
 
 手机浏览器打开会自动改为单栏：标签栏一行横向滚动、内容在最前、资源面板收在最后，手指点一下卡片就能看说明：
 
@@ -128,7 +134,7 @@ arcane-embers/
 │   │   ├── achievements.js     成就检测
 │   │   ├── actions.js          玩家操作与三层重置
 │   │   ├── save.js             存档、导入导出、离线收益
-│   │   └── loop.js             主循环
+│   │   └── loop.js             主循环、后台计时和冻结恢复
 │   └── ui/                     界面层（原生 DOM，无框架）
 │       ├── dom.js              DOM 工具、悬浮提示、DOM 补丁刷新、弹窗
 │       ├── panels.js           顶栏 / 人口 / 资源 / 操作 / 事件 / 日志 / 统计 / 各类弹窗
@@ -158,7 +164,7 @@ arcane-embers/
 
 ## 开发与自检
 
-执行 `node tools/test-progression.js` 运行零依赖回归测试，使用内存存档。
+执行 `node --test tools/test-progression.js tools/test-background.js` 运行零依赖回归测试，使用内存存档。
 
 * 引擎不依赖 DOM：可直接在 Node 中加载 `js/config/*` 与 `js/engine/*` 做数值模拟与平衡测试。
 * UI 使用事件委托（`data-act` 属性）+ 悬浮提示（`data-tip`）。界面刷新走的是**轻量 DOM 补丁**：

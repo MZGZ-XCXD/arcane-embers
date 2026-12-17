@@ -4,6 +4,8 @@
     const SAVE_KEY = 'arcane-embers-save';
     const HISTORY_KEY = SAVE_KEY + '-history';
     let clearing = false;
+    // 只在内存中记录本页上次读取或写入的原文。另一标签页更新或清档后，旧页不得自动覆盖。
+    let knownSave = null;
     const LEGACY_SAVE_KEYS = ['magic-rebuilder-save'];
 
     function readRaw() {
@@ -34,13 +36,24 @@
     function save(state) {
         if (clearing) return false;
         try {
-            localStorage.setItem(SAVE_KEY, serialize(state));
+            const raw = serialize(state);
+            localStorage.setItem(SAVE_KEY, raw);
+            knownSave = raw;
             state.lastSave = state.lastTick = Date.now();
             return true;
         } catch (e) {
             console.warn('保存失败', e);
             return false;
         }
+    }
+
+    function hasConflict() {
+        try { return localStorage.getItem(SAVE_KEY) !== knownSave; }
+        catch (e) { return false; }
+    }
+
+    function autosave(state) {
+        return state.settings.autosave && !hasConflict() && save(state);
     }
 
     function hasSave() {
@@ -306,7 +319,8 @@
         for (const k in fresh) {
             if (state.stats[k] === undefined) state.stats[k] = fresh[k];
         }
-        for (const k of ['playSeconds', 'expeditions', 'expeditionsFailed', 'artifactsFound',
+        state.stats.playSeconds = nonNegative(state.stats.playSeconds, 0);
+        for (const k of ['expeditions', 'expeditionsFailed', 'artifactsFound',
             'artifactsFiltered', 'maxChallengeStars', 'events', 'peakPopulation', 'peakKnowledge',
             'totalBuildingBuilt']) {
             state.stats[k] = wholeNonNegative(state.stats[k], 0);
@@ -389,11 +403,13 @@
             const savedAt = finiteNumber(data.lastSave, 0) || finiteNumber(data.lastTick, 0);
             const seconds = savedAt > 0 ? Math.max(0, (Date.now() - savedAt) / 1000) : 0;
             applyData(state, data);
+            knownSave = found.key === SAVE_KEY ? found.raw : null;
             state.pendingEvent = null;
             state.offlineReport = null;
-            if (seconds >= 60 && !state.paused) {
-                applyOffline(state, seconds);
-                if (state.settings.autosave && found.key === SAVE_KEY) save(state);
+            if (seconds >= 60 && !state.paused) applyOffline(state, seconds);
+            // 打开另一份游戏时，让原来挂在后台的页面识别出进度已由新页面接管。
+            if (found.key === SAVE_KEY && (state.offlineReport || (window.document && !document.hidden))) {
+                autosave(state);
             }
             state.lastTick = Date.now();
             if (found.key !== SAVE_KEY && save(state)) {
@@ -554,5 +570,5 @@
         location.reload();
     }
 
-    window.SaveEngine = { save, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
+    window.SaveEngine = { save, autosave, hasConflict, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
 })();
