@@ -195,7 +195,10 @@
             const b = state.buildings[name];
             if (!b.active) continue;
             const cfg = BUILDINGS_CONFIG[name];
-            if (cfg && cfg.global) applyEffect(e, cfg.global, b.active, '建筑·' + name);
+            if (cfg && cfg.global) {
+                const scale = cfg.diminishing ? 10 * (1 - Math.pow(0.9, b.active)) : b.active;
+                applyEffect(e, cfg.global, scale, '建筑·' + name);
+            }
         }
 
         return e;

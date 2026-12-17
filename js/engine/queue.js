@@ -31,6 +31,18 @@
         for (const k in cost) out[k] = Math.max(1, Math.ceil(cost[k] * (1 - d)));
         return out;
     }
+    // 以单座、单级为单位报价。原始价格只由 baseCost 和逐座报价读取。
+    function quote(state, kind, name, index) {
+        const p = window.ProductionEngine;
+        let cost;
+        if (kind === 'tech') cost = TECHS_CONFIG[name].cost;
+        else if (kind === 'building') cost = p.buildingPriceCount(state, name,
+            index === undefined ? state.buildings[name].count : index);
+        else cost = p.upgradePriceCount(state, name,
+            index === undefined ? state.upgrades[name].level : index);
+        return applyDiscount(cost, discount(state));
+    }
+
     function items(state) { return state.queue.items; }
     function used(state) { return state.queue.items.length; }
     function isFull(state) { return used(state) >= slots(state); }
@@ -90,7 +102,15 @@
 
     /* 订单实际需要凑齐的材料（已应用「队列材料折扣」） */
     function currentCost(state, item) {
-        return applyDiscount(baseCost(state, item), discount(state));
+        if (item.seq || !item.count || item.count === 1 || item.kind === 'tech') return quote(state, item.kind, item.name);
+        // 兼容旧版的批量订单，逐项向上取整，与单买相同。
+        const total = {};
+        const start = item.kind === 'building' ? state.buildings[item.name].count : state.upgrades[item.name].level;
+        for (let i = 0; i < item.count; i++) {
+            const cost = quote(state, item.kind, item.name, start + i);
+            for (const k in cost) total[k] = (total[k] || 0) + cost[k];
+        }
+        return total;
     }
 
     /* 一次能立即买得起的数量（用于「最大」与批量按钮） */
@@ -100,7 +120,7 @@
         const paid = {};
         let can = 0;
         for (let i = 0; i < (limit || 25); i++) {
-            const price = ProductionEngine.buildingPriceCount(state, name, b.count + i);
+            const price = quote(state, 'building', name, b.count + i);
             let ok = true;
             for (const k in price) {
                 const have = (state.resources[k] ? state.resources[k].amount : 0) - (paid[k] || 0);
@@ -127,6 +147,7 @@
             const t = state.techs[item.name];
             const cfg = TECHS_CONFIG[item.name];
             if (t) t.researched = true;
+            if (item.name === '永寂仪式') state.run.ritualPaid = item.cost['原初之核'];
             EventEngine.addLog(state, '📖 完成研究「' + item.name + '」：' + (cfg ? cfg.desc : ''));
         } else {
             const u = state.upgrades[item.name];
@@ -145,23 +166,10 @@
     /* ------------ 立即完成：能买多少做多少 ------------ */
     function instant(state, kind, name, count) {
         let done = 0;
-        if (kind === 'building') {
-            const b = state.buildings[name];
-            if (!b) return 0;
-            for (let i = 0; i < count; i++) {
-                const price = ProductionEngine.buildingPriceCount(state, name, b.count + i);
-                if (!ResourcesManager.canAfford(price)) break;
-                ResourcesManager.spend(price);
-                done++;
-            }
-            if (done) applyComplete(state, { kind: 'building', name: name, count: done });
-            return done;
-        }
         if (kind === 'tech') {
-            const cfg = TECHS_CONFIG[name];
-            if (!cfg || !ResourcesManager.canAfford(cfg.cost)) return 0;
-            ResourcesManager.spend(cfg.cost);
-            applyComplete(state, { kind: 'tech', name: name, count: 1 });
+            const cost = quote(state, 'tech', name);
+            if (!ResourcesManager.spend(cost)) return 0;
+            applyComplete(state, { kind: 'tech', name: name, count: 1, cost: cost });
             return 1;
         }
         const u = state.upgrades[name];
@@ -186,7 +194,7 @@
         let built = 0;
         item.blocked = null;
         while (item.remaining > 0) {
-            const price = applyDiscount(ProductionEngine.buildingPriceCount(state, item.name, b.count), discount(state));
+            const price = quote(state, 'building', item.name, b.count);
             let blocked = null;
             for (const k in price) {
                 const r = state.resources[k];
@@ -337,7 +345,7 @@
         return null;
     }
 
-    /* 按当前净产量估算「还要多久才凑齐材料」（游戏日）；无法估算返回 null */
+    /* 按当前净产量估算「还要多久才凑齐材料」（现实秒）；无法估算返回 null */
     function eta(state, item) {
         const cost = currentCost(state, item);
         if (!cost) return null;
@@ -348,7 +356,7 @@
             if (!RESOURCES_CONFIG[k].prestige && cost[k] > r.cap + 1e-6) return null;   // 上限不够，永远凑不齐
             const lack = cost[k] - r.amount;
             if (lack <= 1e-9) continue;
-            const rate = r.production || 0;
+            const rate = (r.production || 0) * (state.speed || 1);
             if (rate <= 1e-9) return null;                                              // 没有净产出，无法估算
             worst = Math.max(worst, lack / rate);
         }
@@ -405,7 +413,7 @@
     window.QueueEngine = {
         slots, discount, items, used, isFull, enqueue, cancel, clear,
         progress, eta, remaining, capBlocked, tick, queuedCount, queuedState,
-        currentCost, baseCost, maxAffordable,
+        quote, currentCost, baseCost, maxAffordable,
         KIND_LABEL, DISCOUNT_CAP,
     };
 })();

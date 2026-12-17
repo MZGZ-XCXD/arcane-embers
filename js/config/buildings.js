@@ -42,6 +42,7 @@
             modifiers: o.mods || [],
             modes: o.modes || null,
             global: o.global || {},
+            diminishing: !!o.diminishing,
             desc: o.desc || '',
         };
         ORDER.push(name);
@@ -237,13 +238,13 @@
         desc: '阶梯教室里，学徒们对着悬浮的符文反复练习手势。',
     });
     B('大图书馆', {
-        type: '研究', era: 3, tech: '目录学', cost: { 石料: 4000, 符文: 300, 铁锭: 600 }, g: 1.26,
-        cons: { 魔力: 2.5, 符文: 0.05 }, prod: { 魔法知识: 20 }, caps: { 魔法知识: 400 }, pop: 2,
+        type: '研究', era: 3, tech: '目录学', cost: { 石料: 3000, 符文: 300, 铁锭: 600 }, g: 1.26,
+        cons: { 魔力: 2.5, 符文: 0.05 }, prod: { 魔法知识: 20 }, caps: { 魔法知识: 500 }, pop: 2,
         desc: '知识被分类、编号、复制。任何一份咒式都不会再因为一场火灾而消失。',
     });
     B('观星台', {
-        type: '研究', era: 3, tech: '天文学', cost: { 石料: 2500, 铁锭: 300, 魔晶: 200 }, g: 1.26,
-        pop: 2, prod: { 魔法知识: 12 }, caps: { 魔法知识: 300 },
+        type: '研究', era: 3, tech: '天文学', cost: { 石料: 2000, 铁锭: 300, 魔晶: 200 }, g: 1.26,
+        pop: 2, prod: { 魔法知识: 12 }, caps: { 魔法知识: 375 },
         desc: '把星图与咒式互相印证。穹顶打开时，星光会落在巨大的铜制星盘上。',
     });
     B('预言台', {
@@ -362,8 +363,8 @@
     B('世界树幼枝', {
         type: '奇观', era: 5, tech: '世界树', cost: { 贤者之石: 30, 星尘: 5000, 以太: 300 }, g: 1.5,
         cons: { 魔力: 100 }, pop: 5,
-        global: { globalProd: 0.25, globalCost: -0.05, happiness: 200 },
-        desc: '一颗来自旧世界的种子。幼枝舒展的每一片叶子都在低声重复：这里可以重新开始。',
+        diminishing: true, global: { globalProd: 0.25, globalCost: -0.05, happiness: 200 },
+        desc: '同类建筑每座新增效果减少一成。建造与升级的成本增长幅度最多降低 60%。一颗来自旧世界的种子。幼枝舒展的每一片叶子都在低声重复：这里可以重新开始。',
     });
 
     /* ================= 第七时代 · 星渊 ================= */
@@ -418,14 +419,14 @@
     B('永寂祭坛', {
         type: '魔力', era: 8, tech: '永寂仪式', cost: { 贤者之石: 120, 以太: 2000 }, g: 1.4,
         cons: { 贤者之石: 0.6 },
-        global: { resetGain: 0.12, ashGain: 0.15 },
-        desc: '祭坛上什么都不需要放。它只是提醒世界：这一轮也会结束。重置收益与归墟之烬 +12% ~ +15%。',
+        global: { resetGain: 0.08 }, diminishing: true,
+        desc: '首座让四层重置的收益提高 8%。每多一座，新增效果减少一成，总加成不超过 80%。',
     });
     B('归墟之门', {
         type: '奇观', era: 8, tech: '归墟之门', cost: { 贤者之石: 300, 星尘: 60000, 以太: 8000 }, g: 1.5,
         cons: { 魔力: 2500, 贤者之石: 2 }, pop: 12,
-        global: { globalProd: 0.6, globalCost: -0.06, happiness: 500, speed: 0.08 },
-        desc: '一道立在城外的门，门框里没有风景，只有「本来可以什么都没有」。',
+        diminishing: true, global: { globalProd: 0.6, globalCost: -0.06, happiness: 500, speed: 0.08 },
+        desc: '同类建筑每座新增效果减少一成。建造与升级的成本增长幅度最多降低 60%。一道立在城外的门，门框里没有风景，只有「本来可以什么都没有」。',
     });
 
     window.BUILDINGS_CONFIG = REG;

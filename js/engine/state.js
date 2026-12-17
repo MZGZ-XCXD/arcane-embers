@@ -1,6 +1,6 @@
 /* 游戏状态与资源管理 */
 (function () {
-    const SAVE_VERSION = 9;
+    const SAVE_VERSION = 10;
 
     /* 全局唯一状态对象（引用始终不变，便于各模块共享） */
     const GameState = {
@@ -51,6 +51,7 @@
             events: 0,
             peakPopulation: 0,
             peakKnowledge: 0,
+            peakStars: 0,
             totalBuildingBuilt: 0,
             history: [],
         };
@@ -64,6 +65,8 @@
             autoBuildKeep: 0,
             autoExpedition: true,
             autoUpgrade: true,
+            blueprint: null,
+            autoBlueprint: false,
             buyAmount: 1,
             artifactFilter: { enabled: false, tiers: [], sets: [], negative: false },
         };

@@ -2,6 +2,8 @@
 (function () {
     /* 存档键：改名后使用新键，但会读取旧键并自动迁移，避免老玩家丢档 */
     const SAVE_KEY = 'arcane-embers-save';
+    const HISTORY_KEY = SAVE_KEY + '-history';
+    let clearing = false;
     const LEGACY_SAVE_KEYS = ['magic-rebuilder-save'];
 
     function readRaw() {
@@ -24,14 +26,16 @@
             if (k === 'effects') continue;
             data[k] = state[k];
         }
-        data.lastSave = Date.now();
+        data.lastSave = data.lastTick = Date.now();
+        data.offlineReport = null;
         return JSON.stringify(data);
     }
 
     function save(state) {
+        if (clearing) return false;
         try {
             localStorage.setItem(SAVE_KEY, serialize(state));
-            state.lastSave = Date.now();
+            state.lastSave = state.lastTick = Date.now();
             return true;
         } catch (e) {
             console.warn('保存失败', e);
@@ -63,7 +67,7 @@
         }
         initState();
         for (const k in data) {
-            if (k === 'effects') continue;
+            if (k === 'effects' || !Object.prototype.hasOwnProperty.call(state, k)) continue;
             state[k] = data[k];
         }
         /* 无论来源版本多旧，载入完成后都以当前结构版本保存。 */
@@ -207,7 +211,14 @@
         state.queue.items = state.queue.items.filter(it =>
             it && typeof it === 'object' &&
             ['building', 'tech', 'upgrade'].indexOf(it.kind) >= 0 &&
-            typeof it.name === 'string');
+            typeof it.name === 'string' &&
+            Object.prototype.hasOwnProperty.call(it.kind === 'tech' ? TECHS_CONFIG :
+                it.kind === 'building' ? BUILDINGS_CONFIG : UPGRADES_CONFIG, it.name)).map((it, i) => {
+                const count = it.kind === 'building' ? Math.min(25, Math.max(1, wholeNonNegative(it.count, 1))) : 1;
+                const built = it.seq ? Math.min(count, wholeNonNegative(it.built, 0)) : 0;
+                return { id: 'loaded' + i, kind: it.kind, name: it.name, count, built, state: it.state, cost: it.cost,
+                    remaining: count - built, seq: it.kind === 'building' };
+            }).filter(it => it.remaining > 0);
         /* 轮回祝福：旧档没有这个字段（本轮视为未选祝福，下一次重置才会有候选） */
         state.run = plainObject(state.run);
         if (!Array.isArray(state.run.blessings)) state.run.blessings = [];
@@ -346,7 +357,21 @@
         if (!Array.isArray(state.activeEffects)) state.activeEffects = [];
         state.activeEffects = state.activeEffects.filter(e => e && typeof e === 'object');
         if (!Array.isArray(state.eventLogs)) state.eventLogs = [];
-        state.eventLogs = state.eventLogs.filter(line => typeof line === 'string');
+        state.eventLogs = state.eventLogs.filter(line => line && typeof line.text === 'string').slice(0, 60);
+        state.stats.peakStars = Math.max(nonNegative(state.stats.peakStars, 0), state.resources['星辉'].amount);
+        state.run.ritualPaid = state.techs['永寂仪式'].researched ? Math.min(120, wholeNonNegative(state.run.ritualPaid, 0)) : 0;
+        const plan = state.settings.blueprint;
+        if (plan && Array.isArray(plan.techs)) {
+            const techs = TECHS_ORDER.filter(n => plan.techs.includes(n) &&
+                !Object.keys(TECHS_CONFIG[n].cost).some(k => RESOURCES_CONFIG[k].prestige));
+            const buildings = {};
+            for (const name of BUILDINGS_ORDER) {
+                const count = wholeNonNegative(plan.buildings?.[name], 0);
+                if (count) buildings[name] = count;
+            }
+            state.settings.blueprint = { techs, buildings };
+        } else state.settings.blueprint = null;
+        state.settings.autoBlueprint = !!state.settings.blueprint && state.settings.autoBlueprint === true;
         if (state.pendingEvent === undefined) state.pendingEvent = null;
         if (window.Heroes && Heroes.sanitizeActive) {
             Heroes.sanitizeActive(state, needsRosterMigration);
@@ -361,14 +386,18 @@
         try {
             const data = JSON.parse(found.raw);
             if (!data || typeof data !== 'object') return false;
-            const seconds = data.lastTick ? Math.max(0, (Date.now() - data.lastTick) / 1000) : 0;
+            const savedAt = finiteNumber(data.lastSave, 0) || finiteNumber(data.lastTick, 0);
+            const seconds = savedAt > 0 ? Math.max(0, (Date.now() - savedAt) / 1000) : 0;
             applyData(state, data);
             state.pendingEvent = null;
-            if (seconds > 60) applyOffline(state, seconds);
+            state.offlineReport = null;
+            if (seconds >= 60 && !state.paused) {
+                applyOffline(state, seconds);
+                if (state.settings.autosave && found.key === SAVE_KEY) save(state);
+            }
             state.lastTick = Date.now();
-            if (found.key !== SAVE_KEY) {
+            if (found.key !== SAVE_KEY && save(state)) {
                 /* 从旧名字的存档迁移到新键 */
-                save(state);
                 try { localStorage.removeItem(found.key); } catch (e) { /* 忽略 */ }
                 EventEngine.addLog(state, '📜 存档已迁移到新版本（秘法余烬）。');
             }
@@ -383,30 +412,55 @@
         const maxSec = (2 + EffectsManager.additive(state, 'offlineHours')) * 3600;
         const capped = Math.min(seconds, maxSec);
         if (capped < 60) return null;
-        const speed = state.speed || 1;
-        const days = capped * speed;
+        if (state.paused || !Number.isFinite(capped)) return null;
         const factor = EffectsManager.hasSpecial(state, 'offlinePerfect') ? 1 : 0.5;
-        const gains = {};
-        for (const k in state.resources) {
-            const r = state.resources[k];
-            if (RESOURCES_CONFIG[k].prestige) continue;
-            if (r.production > 0) {
-                const g = r.production * days * factor;
-                const before = r.amount;
-                r.amount = Math.min(r.cap, r.amount + g);
-                if (r.amount - before > 1e-6) gains[k] = r.amount - before;
+        const start = state.gameDays;
+        const initial = {};
+        for (const k in state.resources) initial[k] = state.resources[k].amount;
+        const pending = () => state.queue.items.reduce((sum, it) => sum + (it.seq ? it.remaining : 1), 0);
+        const ordered = pending();
+        // 前几分钟细算，长离线有界分段。已有订单、效果到期、仓满与断供优先切分。
+        let left = capped;
+        for (let i = 0; left > 1e-7 && i < 1500; i++) {
+            QueueEngine.tick(state);
+            const speed = state.speed || 1;
+            let step = Math.min(left, Math.max(1, capped / 600));
+            for (const item of state.queue.items) {
+                const eta = QueueEngine.eta(state, item);
+                if (eta > 0) step = Math.min(step, eta / factor);
             }
+            for (const effect of state.activeEffects) {
+                if (effect.remain > 0) step = Math.min(step, effect.remain / speed);
+            }
+            for (const k in state.resources) {
+                const r = state.resources[k];
+                if (RESOURCES_CONFIG[k].prestige || !r.production) continue;
+                const room = r.production > 0 ? r.cap - r.amount : r.amount;
+                if (room > 1e-6) step = Math.min(step, room / Math.abs(r.production) / speed / factor);
+            }
+            step = Math.min(left, Math.max(step, Math.min(left, 0.1), left / (1500 - i)));
+            const days = step * speed;
+            TradeEngine.tick(state, days * factor);
+            ProductionEngine.computeProductionAndCaps(state, days * factor);
+            ProductionEngine.accrue(state, days * factor);
+            state.gameDays += days;
+            EventEngine.tickEffects(state, days);
+            left -= step;
         }
-        state.gameDays += days;
+        QueueEngine.tick(state);
+        ProductionEngine.computeProductionAndCaps(state);
+        const gains = {};
+        for (const k in initial) {
+            const delta = state.resources[k].amount - initial[k];
+            if (Math.abs(delta) > 1e-6) gains[k] = delta;
+        }
+        const completed = ordered - pending();
         state.offlineReport = {
-            seconds: capped,
-            realSeconds: seconds,
-            days: days,
-            factor: factor,
-            gains: gains,
-            efficiency: factor,
+            seconds: capped, realSeconds: seconds, days: state.gameDays - start,
+            factor, gains, efficiency: factor, completed,
         };
-        EventEngine.addLog(state, '🌙 离线 ' + Utils.fmtDuration(seconds) + '（结算 ' + Utils.fmtDuration(capped) + '，效率 ' + effectivePct(factor) + '）');
+        EventEngine.addLog(state, '🌙 离线 ' + Utils.fmtDuration(seconds) + '，结算 ' +
+            Utils.fmtDuration(capped) + '，效率 ' + effectivePct(factor) + '，完成 ' + completed + ' 项。');
         return state.offlineReport;
     }
 
@@ -418,32 +472,87 @@
         catch (e) { return json; }
     }
 
-    function importSave(state, text) {
+    function readHistory() {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (!raw) return [];
+        const entries = JSON.parse(raw);
+        if (!Array.isArray(entries)) throw new Error('备份列表损坏');
+        return entries.filter(entry => entry && typeof entry.raw === 'string' && Number.isFinite(entry.time)).slice(0, 3);
+    }
+
+    function backups() {
+        try { return readHistory().map(({ time, reason, buildings, resets }) => ({ time, reason, buildings, resets })); }
+        catch (e) { return []; }
+    }
+
+    function importSave(state, text, restoring) {
         text = (text || '').trim();
         if (!text) return { ok: false, msg: '存档内容为空。' };
-        let json = text;
-        if (text[0] !== '{') {
-            try { json = decodeURIComponent(escape(atob(text))); } catch (e) { return { ok: false, msg: '无法解析这段存档文本。' }; }
-        }
+        let data;
         try {
-            const data = JSON.parse(json);
+            const json = text[0] === '{' ? text : decodeURIComponent(escape(atob(text)));
+            data = JSON.parse(json);
+            if (!data || !data.resources || !data.buildings || !data.techs ||
+                [data.resources, data.buildings, data.techs].some(v => typeof v !== 'object' || Array.isArray(v)) ||
+                !Number.isFinite(data.resources['木材']?.amount) || !data.techs['拾荒'] ||
+                !data.buildings['拾荒棚']) throw new Error('存档结构无效');
+            if (data.version > SAVE_VERSION) return { ok: false, msg: '这是更新版本的存档，请先更新游戏。' };
+        } catch (e) { return { ok: false, msg: '无法识别存档，请检查是否复制完整。' }; }
+
+        // initState 会重新分配各子对象，保留原引用以便失败时完整回滚。
+        const previous = { ...state };
+        let oldHistory, wroteHistory = false;
+        try {
+            const previousHistory = readHistory();
+            const time = Math.max(Date.now(), (previousHistory[0]?.time || 0) + 1);
+            const backup = {
+                time, reason: restoring ? '恢复前' : '导入前',
+                buildings: BUILDINGS_ORDER.reduce((total, name) => total + state.buildings[name].count, 0),
+                resets: ['relic', 'star', 'core', 'ash'].reduce((total, k) => total + state.stats.resets[k], 0),
+                raw: serialize(state),
+            };
+            oldHistory = localStorage.getItem(HISTORY_KEY);
+            const history = [backup, ...previousHistory].slice(0, 3);
             applyData(state, data);
             state.lastTick = Date.now();
             state.offlineReport = null;
-            save(state);
-            return { ok: true, msg: '存档导入成功。' };
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+            wroteHistory = true;
+            if (!save(state)) throw new Error('保存失败');
+            return { ok: true, msg: (restoring ? '恢复成功。' : '导入成功。') + '原进度已保存在设置的本地备份中。' };
         } catch (e) {
-            return { ok: false, msg: '存档格式错误。' };
+            Object.assign(state, previous);
+            if (wroteHistory) {
+                try {
+                    if (oldHistory === null) localStorage.removeItem(HISTORY_KEY);
+                    else localStorage.setItem(HISTORY_KEY, oldHistory);
+                } catch (ignored) { /* 主存档未写入 */ }
+            }
+            return { ok: false, msg: '操作已取消，原进度保留。请检查存档内容和浏览器存储空间。' };
         }
+    }
+
+    function restoreBackup(state, time) {
+        try {
+            const entry = readHistory().find(item => item.time === time);
+            if (entry) return importSave(state, entry.raw, true);
+        } catch (e) { /* 不覆盖当前进度 */ }
+        return { ok: false, msg: '未找到该备份，请重新打开设置。' };
     }
 
     function hardReset() {
         try {
+            clearing = true;
+            localStorage.removeItem(HISTORY_KEY);
             localStorage.removeItem(SAVE_KEY);
             for (const k of LEGACY_SAVE_KEYS) localStorage.removeItem(k);
-        } catch (e) {}
+        } catch (e) {
+            clearing = false;
+            if (window.UI) UI.toast('未能清除全部数据，请检查浏览器存储权限。', 'bad');
+            return;
+        }
         location.reload();
     }
 
-    window.SaveEngine = { save, load, hasSave, exportSave, importSave, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
+    window.SaveEngine = { save, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
 })();

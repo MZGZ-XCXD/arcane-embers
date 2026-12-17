@@ -88,6 +88,7 @@
         }
         const c = permanentCost(state, name);
         if (state.resources[c.res].amount + 1e-9 < c.amount) return { ok: false, msg: c.res + '不足。' };
+        if (c.res === '星辉') state.stats.peakStars = Math.max(state.stats.peakStars, state.resources[c.res].amount);
         state.resources[c.res].amount -= c.amount;
         p.level++;
         p.researched = true;
@@ -152,7 +153,7 @@
     }
 
     function coreGain(state) {
-        const stars = ResourcesManager.amount('星辉');
+        const stars = Math.max(state.stats.peakStars, ResourcesManager.amount('星辉'));
         const eMult = (1 + EffectsManager.additive(state, 'resetGain'));
         const starMult = 1 + activeStars(state) * 0.05;
         return Math.max(1, Math.floor(Math.sqrt(Math.max(1, stars)) / 4 * eMult * starMult));
@@ -161,7 +162,7 @@
     /* 第四层重置的产出：照旧是「上一层货币的平方根」，
        再乘上传承「归墟预演 / 烬火之约」的 ashGain 加成。 */
     function ashGain(state) {
-        const cores = ResourcesManager.amount('原初之核');
+        const cores = ResourcesManager.amount('原初之核') + (state.run.ritualPaid || 0);
         const eMult = (1 + EffectsManager.additive(state, 'resetGain')) *
             (1 + EffectsManager.additive(state, 'ashGain'));
         const starMult = 1 + activeStars(state) * 0.05;
@@ -244,6 +245,7 @@
         }
         state.resources['奥术遗物'].amount = keepRelic + (opts.relic || 0);
         state.resources['星辉'].amount = keepStar + (opts.star || 0);
+        state.stats.peakStars = Math.max(state.stats.peakStars, state.resources['星辉'].amount);
         state.resources['原初之核'].amount = keepCore + (opts.core || 0);
         state.resources['归墟之烬'].amount = keepAsh + (opts.ash || 0);
         state.stats.resets[opts.type] = (state.stats.resets[opts.type] || 0) + 1;
@@ -332,8 +334,54 @@
         return { ok: false };
     }
 
+    /* 蓝图只记录已经完成的普通科技与建筑数量。不会替玩家消耗传承货币。 */
+    function captureBlueprint(state) {
+        if (!EffectsManager.hasSpecial(state, 'autoUpgrade')) return { ok: false, msg: '需要先解锁自动研习。' };
+        const techs = TECHS_ORDER.filter(n => state.techs[n].researched &&
+            !Object.keys(TECHS_CONFIG[n].cost).some(k => RESOURCES_CONFIG[k].prestige));
+        const buildings = {};
+        for (const n of BUILDINGS_ORDER) {
+            if (state.buildings[n].count) buildings[n] = state.buildings[n].count;
+        }
+        if (!techs.length && !Object.keys(buildings).length) return { ok: false, msg: '先完成研究或建造，再记录蓝图。' };
+        state.settings.blueprint = { techs, buildings };
+        return { ok: true, msg: '已记录本轮蓝图。可在设置中开启自动重建。' };
+    }
+
+    function blueprintActive(state) {
+        return state.settings.autoBlueprint && state.settings.blueprint && EffectsManager.hasSpecial(state, 'autoUpgrade');
+    }
+
+    function blueprintStep(state) {
+        // 手动订单、试炼选择和轮回祝福优先。每次最多执行一笔，不产生等待订单。
+        if (!blueprintActive(state) || state.queue.items.length || Blessings.hasOffer(state)) return;
+        const plan = state.settings.blueprint;
+        for (const name of plan.techs) {
+            if (state.techs[name].researched || !ProductionEngine.techAvailable(state, name)) continue;
+            const price = QueueEngine.quote(state, 'tech', name);
+            if (Object.keys(price).some(k => RESOURCES_CONFIG[k].prestige)) continue;
+            if (ResourcesManager.canAfford(price)) return QueueEngine.enqueue(state, 'tech', name, 1, { queueIfUnaffordable: false });
+        }
+        // 先补上基础生产和住房，再轮流补齐各类建筑。
+        const pop = state.localResources.population;
+        let best = null, score = Infinity;
+        for (const name of BUILDINGS_ORDER) {
+            const b = state.buildings[name], target = plan.buildings[name] || 0;
+            if (!b.unlocked || b.count >= target) continue;
+            const cfg = BUILDINGS_CONFIG[name];
+            if (cfg.pop && pop.used >= pop.capacity && !EffectsManager.hasSpecial(state, 'perfectEfficiency')) continue;
+            const price = ProductionEngine.buildingPrice(state, name);
+            if (!ResourcesManager.canAfford(price)) continue;
+            const priority = name === '拾荒棚' && !b.count ? -2 :
+                (cfg.providesLocal.population && pop.used >= pop.capacity ? -1 : b.count / target);
+            if (priority < score) { best = name; score = priority; }
+        }
+        if (best) return QueueEngine.enqueue(state, 'building', best, 1, { queueIfUnaffordable: false });
+    }
+
     /* ---------------- 自动化 ---------------- */
     function autoBuildStep(state) {
+        if (blueprintActive(state)) return blueprintStep(state);
         if (!state.settings.autoBuild) return null;
         if (!EffectsManager.hasSpecial(state, 'autoBuild')) return null;
         if (QueueEngine.isFull(state)) return null;                       // 队列满了就先等
@@ -368,7 +416,7 @@
 
     /* 自动买升级：和自动建造共用建造队列，买得起才会下单 */
     function autoUpgradeStep(state) {
-        if (!state.settings.autoUpgrade) return null;
+        if (blueprintActive(state) || !state.settings.autoUpgrade) return null;
         if (!EffectsManager.hasSpecial(state, 'autoUpgrade')) return null;
         if (QueueEngine.isFull(state)) return null;
         let best = null, bestPrice = null;
@@ -426,6 +474,6 @@
         toggleChallenge, activeStars, relicGain, starGain, coreGain, resetAvailability,
         ashGain,
         prestige, performReset, autoBuildStep, autoExpeditionStep, startExpedition,
-        autoUpgradeStep, AUTO_EXP_MIN_CHANCE,
+        autoUpgradeStep, AUTO_EXP_MIN_CHANCE, captureBlueprint, blueprintActive,
     };
 })();

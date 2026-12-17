@@ -13,8 +13,9 @@
         const cfg = TECHS_CONFIG[name];
         const t = s.techs[name];
         const available = ProductionEngine.techAvailable(s, name);
-        const affordable = ResourcesManager.canAfford(cfg.cost);
-        const capBlocked = Object.keys(cfg.cost).some(k => !RESOURCES_CONFIG[k].prestige && cfg.cost[k] > s.resources[k].cap);
+        const price = QueueEngine.quote(s, 'tech', name);
+        const affordable = ResourcesManager.canAfford(price);
+        const capBlocked = Object.keys(price).some(k => !RESOURCES_CONFIG[k].prestige && price[k] > s.resources[k].cap);
         const queued = window.QueueEngine ? QueueEngine.queuedCount(s, 'tech', name) > 0 : false;
         const queueFull = window.QueueEngine ? QueueEngine.isFull(s) : false;
 
@@ -50,7 +51,7 @@
                 '<span class="' + (s.techs[p].researched ? 'pos' : 'neg') + '">' + G.esc(p) + '</span>').join('、') + '</div>';
         }
         if (!t.researched) {
-            html += '<div class="price">' + G.costHtml(cfg.cost) + '</div>';
+            html += '<div class="price">' + G.costHtml(price) + '</div>';
             if (capBlocked) html += '<div class="hint neg">所需资源超过当前上限，需要建造仓库类建筑提升上限。</div>';
             const techBlocked = !available || queued || (!affordable && queueFull);
             const techLabel = queued ? '排队中…'

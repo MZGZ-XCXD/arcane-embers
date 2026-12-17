@@ -291,6 +291,17 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
     background: var(--bg-card); border: 1px solid var(--border-card);
     border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
 }
+.settings-card .hint { color: var(--text-secondary); }
+.backup-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap; padding: 8px 10px; margin-top: 6px;
+    background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px;
+    font-size: .8rem; font-variant-numeric: tabular-nums; line-height: 1.6;
+}
+.backup-row b { color: var(--text-heading); font-weight: 600; }
+.backup-row .btn { padding: 6px 10px; }
+.settings-card .section-sub .tag { margin-left: 8px; color: var(--good); }
+.modal .kv { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
 .section-sub {
     margin: 12px 0 4px; font-size: .78rem; color: var(--accent-2);
     padding-top: 8px; border-top: 1px solid var(--border);
@@ -1016,6 +1027,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
             modifiers: o.mods || [],
             modes: o.modes || null,
             global: o.global || {},
+            diminishing: !!o.diminishing,
             desc: o.desc || '',
         };
         ORDER.push(name);
@@ -1211,13 +1223,13 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
         desc: '阶梯教室里，学徒们对着悬浮的符文反复练习手势。',
     });
     B('大图书馆', {
-        type: '研究', era: 3, tech: '目录学', cost: { 石料: 4000, 符文: 300, 铁锭: 600 }, g: 1.26,
-        cons: { 魔力: 2.5, 符文: 0.05 }, prod: { 魔法知识: 20 }, caps: { 魔法知识: 400 }, pop: 2,
+        type: '研究', era: 3, tech: '目录学', cost: { 石料: 3000, 符文: 300, 铁锭: 600 }, g: 1.26,
+        cons: { 魔力: 2.5, 符文: 0.05 }, prod: { 魔法知识: 20 }, caps: { 魔法知识: 500 }, pop: 2,
         desc: '知识被分类、编号、复制。任何一份咒式都不会再因为一场火灾而消失。',
     });
     B('观星台', {
-        type: '研究', era: 3, tech: '天文学', cost: { 石料: 2500, 铁锭: 300, 魔晶: 200 }, g: 1.26,
-        pop: 2, prod: { 魔法知识: 12 }, caps: { 魔法知识: 300 },
+        type: '研究', era: 3, tech: '天文学', cost: { 石料: 2000, 铁锭: 300, 魔晶: 200 }, g: 1.26,
+        pop: 2, prod: { 魔法知识: 12 }, caps: { 魔法知识: 375 },
         desc: '把星图与咒式互相印证。穹顶打开时，星光会落在巨大的铜制星盘上。',
     });
     B('预言台', {
@@ -1336,8 +1348,8 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     B('世界树幼枝', {
         type: '奇观', era: 5, tech: '世界树', cost: { 贤者之石: 30, 星尘: 5000, 以太: 300 }, g: 1.5,
         cons: { 魔力: 100 }, pop: 5,
-        global: { globalProd: 0.25, globalCost: -0.05, happiness: 200 },
-        desc: '一颗来自旧世界的种子。幼枝舒展的每一片叶子都在低声重复：这里可以重新开始。',
+        diminishing: true, global: { globalProd: 0.25, globalCost: -0.05, happiness: 200 },
+        desc: '同类建筑每座新增效果减少一成。建造与升级的成本增长幅度最多降低 60%。一颗来自旧世界的种子。幼枝舒展的每一片叶子都在低声重复：这里可以重新开始。',
     });
 
     /* ================= 第七时代 · 星渊 ================= */
@@ -1392,14 +1404,14 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     B('永寂祭坛', {
         type: '魔力', era: 8, tech: '永寂仪式', cost: { 贤者之石: 120, 以太: 2000 }, g: 1.4,
         cons: { 贤者之石: 0.6 },
-        global: { resetGain: 0.12, ashGain: 0.15 },
-        desc: '祭坛上什么都不需要放。它只是提醒世界：这一轮也会结束。重置收益与归墟之烬 +12% ~ +15%。',
+        global: { resetGain: 0.08 }, diminishing: true,
+        desc: '首座让四层重置的收益提高 8%。每多一座，新增效果减少一成，总加成不超过 80%。',
     });
     B('归墟之门', {
         type: '奇观', era: 8, tech: '归墟之门', cost: { 贤者之石: 300, 星尘: 60000, 以太: 8000 }, g: 1.5,
         cons: { 魔力: 2500, 贤者之石: 2 }, pop: 12,
-        global: { globalProd: 0.6, globalCost: -0.06, happiness: 500, speed: 0.08 },
-        desc: '一道立在城外的门，门框里没有风景，只有「本来可以什么都没有」。',
+        diminishing: true, global: { globalProd: 0.6, globalCost: -0.06, happiness: 500, speed: 0.08 },
+        desc: '同类建筑每座新增效果减少一成。建造与升级的成本增长幅度最多降低 60%。一道立在城外的门，门框里没有风景，只有「本来可以什么都没有」。',
     });
 
     window.BUILDINGS_CONFIG = REG;
@@ -1782,7 +1794,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     T('永寂仪式', {
         era: 8, cost: { 魔法知识: 20000000, 贤者之石: 800, 原初之核: 120 }, pre: ['永寂工程'],
         desc: '让世界回到被书写之前，连「重置」这个词也一起归零。' +
-            '解锁第四层重置「万象归墟」与「永寂祭坛」。',
+            '解锁第四层重置「万象归墟」与「永寂祭坛」。本次实付的原初之核仍计入归墟收益。',
     });
     T('万象归一', {
         era: 8, cost: { 魔法知识: 30000000, 贤者之石: 1200, 星尘: 120000 }, pre: ['永寂仪式'],
@@ -2050,7 +2062,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     /* ---------------- 奥术遗物 ---------------- */
     P('文明火种', {
         tree: 'relic', cost: 2, max: 1, eff: { startResources: 1 },
-        desc: '重置后立即获得 300 木材、200 石料、100 食物与 80 魔力，并把它们的基础上限一并抬高（否则会被仓库上限截断），让第一小时不再枯燥。',
+        desc: '从下次重置起，每轮开局获得 300 木材、200 石料、100 食物与 80 魔力，并把它们的基础上限一并抬高（否则会被仓库上限截断），让第一小时不再枯燥。',
     });
     P('智慧符文', {
         tree: 'relic', cost: 3, costG: 1.55, max: 10, eff: { knowledgeProd: 0.08 },
@@ -2103,7 +2115,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     });
     P('自动研习', {
         tree: 'relic', cost: 70, req: '自动符文', max: 1, special: 'autoUpgrade',
-        desc: '书记官替你翻书：自动购买当前买得起、最便宜的可重复升级（可在设置中关闭）。和自动建造共用建造队列。',
+        desc: '书记官替你翻书：自动购买当前买得起、最便宜的可重复升级（可在设置中关闭）。同时解锁「设置」中的重建蓝图。',
     });
     P('时之匙', {
         tree: 'relic', cost: 35, costG: 2.4, max: 3, eff: { speed: 0.06 },
@@ -2119,7 +2131,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     });
     P('疾速施工', {
         tree: 'relic', cost: 8, costG: 1.85, max: 6, eff: { queueDiscount: 0.05 },
-        desc: '把吊臂与滑轮组重新设计一遍：队列订单需要凑齐的材料每级 −5%，排队时更快凑够。',
+        desc: '把吊臂与滑轮组重新设计一遍：建造、科技与升级的材料每级 −5%，立即购买也生效。',
     });
     P('召唤精通', {
         tree: 'relic', cost: 15, costG: 1.9, max: 8, techReq: '召唤法阵', eff: { heroPower: 0.05 },
@@ -2194,7 +2206,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     });
     P('时间折叠', {
         tree: 'star', cost: 4, costG: 2.2, max: 5, eff: { queueDiscount: 0.06 },
-        desc: '把等待折起来：队列订单需要凑齐的材料每级 −6%。',
+        desc: '把等待折起来：建造、科技与升级的材料每级 −6%，立即购买也生效。',
     });
     P('星界召唤', {
         tree: 'star', cost: 6, costG: 2.1, max: 6, techReq: '召唤法阵', eff: { heroPower: 0.1 },
@@ -3220,6 +3232,11 @@ window.CHANGELOG_DATA = {
     "source": "CHANGELOG.md",
     "overview": [
         {
+            "version": "0.13.0",
+            "date": "2026-12-17",
+            "summary": "新增重建蓝图、导入前备份与恢复，离线可完成订单，统一材料折扣，调整中后期传承收益"
+        },
+        {
             "version": "0.12.0",
             "date": "2026-11-09",
             "summary": "新增英雄议会：3～5 个出战位、同分类唯一；英雄总倍率、召唤折扣、重复返还与成本增长同步重做"
@@ -3401,6 +3418,40 @@ window.CHANGELOG_DATA = {
         }
     ],
     "versions": [
+        {
+            "version": "0.13.0",
+            "date": "2026-12-17",
+            "sections": [
+                {
+                    "title": "新增",
+                    "items": [
+                        "<b>重建蓝图<\/b>。购买「自动研习」后，在设置里记录本轮已完成的普通科技和建筑数量。另行开启自动重建，下一轮选完祝福后自动补齐。手动队列优先，蓝图不会消耗传承资源。",
+                        "<b>本地备份<\/b>。导入和恢复都要二次确认，操作前保留当前进度，最近 3 份可在设置中找回。备份或写入失败会取消操作。清除存档会一并清除备份。",
+                        "<b>离线订单<\/b>。离开页面后会分段结算生产、消耗和已排队的建造、研究、升级。返回时可查看完成数量和库存净变化。离线期间不会新下自动订单或自动派队。"
+                    ]
+                },
+                {
+                    "title": "变更",
+                    "items": [
+                        "大图书馆的基础石料消耗从 4,000 降为 3,000，知识上限从 400 提高到 500。观星台的基础石料消耗从 2,500 降为 2,000，知识上限从 300 提高到 375。",
+                        "原初之核按持有星辉的历史峰值结算。购买星辉强化不再压低收益。永寂仪式实付的原初之核也计入本轮归墟收益。",
+                        "世界树幼枝、归墟之门、永寂祭坛的同类全局效果逐座递减，后一座新增效果为上一座的 90%。建造与升级的成本增长幅度最多降低 60%。",
+                        "永寂祭坛首座提供 8% 重置收益，叠加上限 80%。取消额外的归墟之烬乘区。",
+                        "存档结构升级到 <b>v10<\/b>，旧档自动兼容。旧档的星辉峰值从现有余额开始记录。此前已消耗的原初之核和已覆盖的存档无法追溯。"
+                    ]
+                },
+                {
+                    "title": "修复",
+                    "items": [
+                        "建造、研究、升级的即时成交、排队、批量和自动购买使用同一套折后报价，折扣上限 60%。科技卡与仓储提示同步显示实价。",
+                        "炭窑等单产物加工建筑满仓后按下游需求减产，留出空间后自动恢复。队列会提示缺少净产出的资源。",
+                        "人口加成与「孤独的学徒」试炼会正确影响生产效率。队列倒计时计入世界流速。",
+                        "修复读档后队列标题、远征待命军力偶尔显示旧数值的问题。",
+                        "修复重新打开页面可能重复结算在线时间，以及清除存档后离开页面又写回旧进度的问题。手动暂停时不结算离线收益。"
+                    ]
+                }
+            ]
+        },
         {
             "version": "0.12.0",
             "date": "2026-11-09",
@@ -4189,7 +4240,7 @@ window.CHANGELOG_DATA = {
 /* ===== js/engine/state.js ===== */
 /* 游戏状态与资源管理 */
 (function () {
-    const SAVE_VERSION = 9;
+    const SAVE_VERSION = 10;
 
     /* 全局唯一状态对象（引用始终不变，便于各模块共享） */
     const GameState = {
@@ -4240,6 +4291,7 @@ window.CHANGELOG_DATA = {
             events: 0,
             peakPopulation: 0,
             peakKnowledge: 0,
+            peakStars: 0,
             totalBuildingBuilt: 0,
             history: [],
         };
@@ -4253,6 +4305,8 @@ window.CHANGELOG_DATA = {
             autoBuildKeep: 0,
             autoExpedition: true,
             autoUpgrade: true,
+            blueprint: null,
+            autoBlueprint: false,
             buyAmount: 1,
             artifactFilter: { enabled: false, tiers: [], sets: [], negative: false },
         };
@@ -4602,7 +4656,10 @@ window.CHANGELOG_DATA = {
             const b = state.buildings[name];
             if (!b.active) continue;
             const cfg = BUILDINGS_CONFIG[name];
-            if (cfg && cfg.global) applyEffect(e, cfg.global, b.active, '建筑·' + name);
+            if (cfg && cfg.global) {
+                const scale = cfg.diminishing ? 10 * (1 - Math.pow(0.9, b.active)) : b.active;
+                applyEffect(e, cfg.global, scale, '建筑·' + name);
+            }
         }
 
         return e;
@@ -4681,7 +4738,7 @@ window.CHANGELOG_DATA = {
 
     function costMultiplier(state) {
         const e = EffectsManager.get(state);
-        return 1 + (e.globalCost || 0);
+        return Math.max(0.4, 1 + (e.globalCost || 0));
     }
 
     /* 首座免费的建筑（配置里写了 freeFirst）：只在「还没建过」时为 0 造价。
@@ -4703,10 +4760,7 @@ window.CHANGELOG_DATA = {
     }
 
     function buildingPrice(state, name) {
-        const cfg = BUILDINGS_CONFIG[name];
-        const b = state.buildings[name];
-        if (isFreeFirst(cfg, b.count)) return {};
-        return stdCost(cfg.cost, cfg.growth, b.count, costMultiplier(state));
+        return QueueEngine.quote(state, 'building', name);
     }
 
     /* 指定「已建数量」时的价格（队列里批量建造需要预扣多座的成本） */
@@ -4718,9 +4772,7 @@ window.CHANGELOG_DATA = {
     }
 
     function upgradePrice(state, name) {
-        const cfg = UPGRADES_CONFIG[name];
-        const u = state.upgrades[name];
-        return stdCost(cfg.cost, cfg.growth, u.level, costMultiplier(state));
+        return QueueEngine.quote(state, 'upgrade', name);
     }
 
     /* 指定等级时的升级价格（队列里批量升级需要预扣多级成本） */
@@ -4775,7 +4827,8 @@ window.CHANGELOG_DATA = {
         return out;
     }
 
-    function computeProductionAndCaps(state) {
+    function computeProductionAndCaps(state, horizon) {
+        const dt = Math.max(DT, horizon || 0);
         const e = EffectsManager.refreshAllEffects(state);
         const perfectPop = !!e.specials.perfectEfficiency;
         const happyMult = happinessMult(state);
@@ -4837,7 +4890,7 @@ window.CHANGELOG_DATA = {
                 const ea = state.buildings[name].efficiency * r.active;
                 for (const k in r.prod) totalProd[k] = (totalProd[k] || 0) + r.prod[k] * ea;
                 for (const k in r.cons) totalCons[k] = (totalCons[k] || 0) + r.cons[k] * ea;
-                for (const k in r.providesLocal) localCap[k] = (localCap[k] || 0) + r.providesLocal[k] * ea;
+                for (const k in r.providesLocal) localCap[k] = (localCap[k] || 0) + r.providesLocal[k] * ea * localProvideMultiplier(state, name, k, e);
                 for (const k in r.requiresLocal) localUsed[k] = (localUsed[k] || 0) + r.requiresLocal[k] * ea;
             }
 
@@ -4847,7 +4900,7 @@ window.CHANGELOG_DATA = {
                 if (cons < 1e-9) { Rg[res] = 1; continue; }
                 const stock = state.resources[res] ? state.resources[res].amount : 0;
                 const prod = totalProd[res] || 0;
-                Rg[res] = Utils.clamp((stock + prod * DT) / (cons * DT), 0, 1.2);
+                Rg[res] = Utils.clamp((stock + prod * dt) / (cons * dt), 0, 1.2);
             }
 
             const Rl = {};
@@ -4872,6 +4925,35 @@ window.CHANGELOG_DATA = {
                 if (b.efficiency < 1e-5 && minR > 1e-5) b.efficiency = Math.min(1, (1e-5 + b.efficiency) * minR);
                 b.efficiency = Math.min(1, b.efficiency * minR);
             }
+        }
+
+        // 单产物加工链在满仓时只补下游所需。先计算下游再回推上游，
+        // 保留启用数、库容和劳动力，库存出现空位时立刻恢复。
+        const need = {}, supply = {};
+        const limited = [];
+        for (const name in raw) {
+            const r = raw[name], b = state.buildings[name];
+            b.stockFactor = 1;
+            for (const k in r.cons) need[k] = (need[k] || 0) + r.cons[k] * b.efficiency * b.active;
+            const keys = Object.keys(r.prod);
+            if (keys.length !== 1 || !Object.keys(r.cons).length || r.happiness ||
+                Object.keys(r.providesLocal).length || Object.keys(r.cfg.global || {}).length) continue;
+            const k = keys[0], stock = state.resources[k];
+            if (stock.amount + 1e-7 < stock.cap || state.market.resources[k]?.mode === 'sell') continue;
+            supply[k] = (supply[k] || 0) + r.prod[k] * b.efficiency * b.active;
+            limited.push({ b, r, k });
+        }
+        for (let pass = 0; pass < limited.length; pass++) {
+            let changed = false;
+            for (const { b, r, k } of limited) {
+                const ratio = Math.min(1, Math.max(0, need[k] || 0) / Math.max(1e-9, supply[k]));
+                if (ratio >= b.stockFactor - 1e-9) continue;
+                const reduction = (b.stockFactor - ratio) * b.active * b.efficiency;
+                for (const input in r.cons) need[input] -= reduction * r.cons[input];
+                b.stockFactor = ratio;
+                changed = true;
+            }
+            if (!changed) break;
         }
 
         /* ---------- 3. 写入产量 / 上限 / 局部资源 ---------- */
@@ -4899,8 +4981,8 @@ window.CHANGELOG_DATA = {
             const b = state.buildings[name];
             const effActive = b.efficiency * r.active;
 
-            for (const k in r.prod) state.resources[k].production += r.prod[k] * effActive;
-            for (const k in r.cons) state.resources[k].production -= r.cons[k] * effActive;
+            for (const k in r.prod) state.resources[k].production += r.prod[k] * effActive * b.stockFactor;
+            for (const k in r.cons) state.resources[k].production -= r.cons[k] * effActive * b.stockFactor;
             for (const k in r.caps) {
                 const mult = (k === '魔法知识') ? knowledgeCapBoost : capBoost;
                 state.resources[k].cap += r.caps[k] * r.active * mult;
@@ -5100,7 +5182,7 @@ window.CHANGELOG_DATA = {
             cap: baseMult.cap + boost.cap,
         };
         const happyMult = happinessMult(state);
-        const eff = b.active ? b.efficiency : 1;
+        const eff = b.active ? b.efficiency * (b.stockFactor ?? 1) : 1;
         const prod = [], cons = [], caps = [];
         const baseProd = resolve(active.produces, state);
         for (const r in baseProd) {
@@ -5121,7 +5203,7 @@ window.CHANGELOG_DATA = {
         for (const lr in baseProvided) provided[lr] = baseProvided[lr] * localProvideMultiplier(state, name, lr, e);
         return {
             prod: prod, cons: cons, caps: caps,
-            efficiency: eff,
+            efficiency: eff, storageLimited: b.active > 0 && b.stockFactor < 0.999,
             providesLocal: provided,
             requiresLocal: cfg.pop ? { population: cfg.pop } : {},
             happiness: active.happiness || 0,
@@ -5160,7 +5242,28 @@ window.CHANGELOG_DATA = {
         return out;
     }
 
+    // 在线与离线共用相同的资源增减和容量约束。
+    function accrue(state, gdt) {
+        for (const k in state.resources) {
+            const r = state.resources[k];
+            /* 兜底自愈：历史上被 NaN 污染过的存档（例如拿没有市价的资源去交易）
+               会在这里被清回 0，玩家不必重新开始。 */
+            if (!isFinite(r.amount)) r.amount = 0;
+            if (!isFinite(r.production)) r.production = 0;
+            if (Math.abs(r.production) < 1e-12) continue;
+            r.amount += r.production * gdt;
+            if (RESOURCES_CONFIG[k].prestige) {
+                if (r.amount < 0) r.amount = 0;
+            } else {
+                if (r.amount < 0) r.amount = 0;
+                if (r.amount > r.cap) r.amount = r.cap;
+            }
+        }
+
+    }
+
     window.ProductionEngine = {
+        accrue,
         GROWTH_BUMP, PERM_GROWTH_BUMP,
         computeProductionAndCaps,
         updatePrices,
@@ -5851,6 +5954,18 @@ window.CHANGELOG_DATA = {
         for (const k in cost) out[k] = Math.max(1, Math.ceil(cost[k] * (1 - d)));
         return out;
     }
+    // 以单座、单级为单位报价。原始价格只由 baseCost 和逐座报价读取。
+    function quote(state, kind, name, index) {
+        const p = window.ProductionEngine;
+        let cost;
+        if (kind === 'tech') cost = TECHS_CONFIG[name].cost;
+        else if (kind === 'building') cost = p.buildingPriceCount(state, name,
+            index === undefined ? state.buildings[name].count : index);
+        else cost = p.upgradePriceCount(state, name,
+            index === undefined ? state.upgrades[name].level : index);
+        return applyDiscount(cost, discount(state));
+    }
+
     function items(state) { return state.queue.items; }
     function used(state) { return state.queue.items.length; }
     function isFull(state) { return used(state) >= slots(state); }
@@ -5910,7 +6025,15 @@ window.CHANGELOG_DATA = {
 
     /* 订单实际需要凑齐的材料（已应用「队列材料折扣」） */
     function currentCost(state, item) {
-        return applyDiscount(baseCost(state, item), discount(state));
+        if (item.seq || !item.count || item.count === 1 || item.kind === 'tech') return quote(state, item.kind, item.name);
+        // 兼容旧版的批量订单，逐项向上取整，与单买相同。
+        const total = {};
+        const start = item.kind === 'building' ? state.buildings[item.name].count : state.upgrades[item.name].level;
+        for (let i = 0; i < item.count; i++) {
+            const cost = quote(state, item.kind, item.name, start + i);
+            for (const k in cost) total[k] = (total[k] || 0) + cost[k];
+        }
+        return total;
     }
 
     /* 一次能立即买得起的数量（用于「最大」与批量按钮） */
@@ -5920,7 +6043,7 @@ window.CHANGELOG_DATA = {
         const paid = {};
         let can = 0;
         for (let i = 0; i < (limit || 25); i++) {
-            const price = ProductionEngine.buildingPriceCount(state, name, b.count + i);
+            const price = quote(state, 'building', name, b.count + i);
             let ok = true;
             for (const k in price) {
                 const have = (state.resources[k] ? state.resources[k].amount : 0) - (paid[k] || 0);
@@ -5947,6 +6070,7 @@ window.CHANGELOG_DATA = {
             const t = state.techs[item.name];
             const cfg = TECHS_CONFIG[item.name];
             if (t) t.researched = true;
+            if (item.name === '永寂仪式') state.run.ritualPaid = item.cost['原初之核'];
             EventEngine.addLog(state, '📖 完成研究「' + item.name + '」：' + (cfg ? cfg.desc : ''));
         } else {
             const u = state.upgrades[item.name];
@@ -5965,23 +6089,10 @@ window.CHANGELOG_DATA = {
     /* ------------ 立即完成：能买多少做多少 ------------ */
     function instant(state, kind, name, count) {
         let done = 0;
-        if (kind === 'building') {
-            const b = state.buildings[name];
-            if (!b) return 0;
-            for (let i = 0; i < count; i++) {
-                const price = ProductionEngine.buildingPriceCount(state, name, b.count + i);
-                if (!ResourcesManager.canAfford(price)) break;
-                ResourcesManager.spend(price);
-                done++;
-            }
-            if (done) applyComplete(state, { kind: 'building', name: name, count: done });
-            return done;
-        }
         if (kind === 'tech') {
-            const cfg = TECHS_CONFIG[name];
-            if (!cfg || !ResourcesManager.canAfford(cfg.cost)) return 0;
-            ResourcesManager.spend(cfg.cost);
-            applyComplete(state, { kind: 'tech', name: name, count: 1 });
+            const cost = quote(state, 'tech', name);
+            if (!ResourcesManager.spend(cost)) return 0;
+            applyComplete(state, { kind: 'tech', name: name, count: 1, cost: cost });
             return 1;
         }
         const u = state.upgrades[name];
@@ -6006,7 +6117,7 @@ window.CHANGELOG_DATA = {
         let built = 0;
         item.blocked = null;
         while (item.remaining > 0) {
-            const price = applyDiscount(ProductionEngine.buildingPriceCount(state, item.name, b.count), discount(state));
+            const price = quote(state, 'building', item.name, b.count);
             let blocked = null;
             for (const k in price) {
                 const r = state.resources[k];
@@ -6157,7 +6268,7 @@ window.CHANGELOG_DATA = {
         return null;
     }
 
-    /* 按当前净产量估算「还要多久才凑齐材料」（游戏日）；无法估算返回 null */
+    /* 按当前净产量估算「还要多久才凑齐材料」（现实秒）；无法估算返回 null */
     function eta(state, item) {
         const cost = currentCost(state, item);
         if (!cost) return null;
@@ -6168,7 +6279,7 @@ window.CHANGELOG_DATA = {
             if (!RESOURCES_CONFIG[k].prestige && cost[k] > r.cap + 1e-6) return null;   // 上限不够，永远凑不齐
             const lack = cost[k] - r.amount;
             if (lack <= 1e-9) continue;
-            const rate = r.production || 0;
+            const rate = (r.production || 0) * (state.speed || 1);
             if (rate <= 1e-9) return null;                                              // 没有净产出，无法估算
             worst = Math.max(worst, lack / rate);
         }
@@ -6225,7 +6336,7 @@ window.CHANGELOG_DATA = {
     window.QueueEngine = {
         slots, discount, items, used, isFull, enqueue, cancel, clear,
         progress, eta, remaining, capBlocked, tick, queuedCount, queuedState,
-        currentCost, baseCost, maxAffordable,
+        quote, currentCost, baseCost, maxAffordable,
         KIND_LABEL, DISCOUNT_CAP,
     };
 })();
@@ -7219,6 +7330,7 @@ window.CHANGELOG_DATA = {
         }
         const c = permanentCost(state, name);
         if (state.resources[c.res].amount + 1e-9 < c.amount) return { ok: false, msg: c.res + '不足。' };
+        if (c.res === '星辉') state.stats.peakStars = Math.max(state.stats.peakStars, state.resources[c.res].amount);
         state.resources[c.res].amount -= c.amount;
         p.level++;
         p.researched = true;
@@ -7283,7 +7395,7 @@ window.CHANGELOG_DATA = {
     }
 
     function coreGain(state) {
-        const stars = ResourcesManager.amount('星辉');
+        const stars = Math.max(state.stats.peakStars, ResourcesManager.amount('星辉'));
         const eMult = (1 + EffectsManager.additive(state, 'resetGain'));
         const starMult = 1 + activeStars(state) * 0.05;
         return Math.max(1, Math.floor(Math.sqrt(Math.max(1, stars)) / 4 * eMult * starMult));
@@ -7292,7 +7404,7 @@ window.CHANGELOG_DATA = {
     /* 第四层重置的产出：照旧是「上一层货币的平方根」，
        再乘上传承「归墟预演 / 烬火之约」的 ashGain 加成。 */
     function ashGain(state) {
-        const cores = ResourcesManager.amount('原初之核');
+        const cores = ResourcesManager.amount('原初之核') + (state.run.ritualPaid || 0);
         const eMult = (1 + EffectsManager.additive(state, 'resetGain')) *
             (1 + EffectsManager.additive(state, 'ashGain'));
         const starMult = 1 + activeStars(state) * 0.05;
@@ -7375,6 +7487,7 @@ window.CHANGELOG_DATA = {
         }
         state.resources['奥术遗物'].amount = keepRelic + (opts.relic || 0);
         state.resources['星辉'].amount = keepStar + (opts.star || 0);
+        state.stats.peakStars = Math.max(state.stats.peakStars, state.resources['星辉'].amount);
         state.resources['原初之核'].amount = keepCore + (opts.core || 0);
         state.resources['归墟之烬'].amount = keepAsh + (opts.ash || 0);
         state.stats.resets[opts.type] = (state.stats.resets[opts.type] || 0) + 1;
@@ -7463,8 +7576,54 @@ window.CHANGELOG_DATA = {
         return { ok: false };
     }
 
+    /* 蓝图只记录已经完成的普通科技与建筑数量。不会替玩家消耗传承货币。 */
+    function captureBlueprint(state) {
+        if (!EffectsManager.hasSpecial(state, 'autoUpgrade')) return { ok: false, msg: '需要先解锁自动研习。' };
+        const techs = TECHS_ORDER.filter(n => state.techs[n].researched &&
+            !Object.keys(TECHS_CONFIG[n].cost).some(k => RESOURCES_CONFIG[k].prestige));
+        const buildings = {};
+        for (const n of BUILDINGS_ORDER) {
+            if (state.buildings[n].count) buildings[n] = state.buildings[n].count;
+        }
+        if (!techs.length && !Object.keys(buildings).length) return { ok: false, msg: '先完成研究或建造，再记录蓝图。' };
+        state.settings.blueprint = { techs, buildings };
+        return { ok: true, msg: '已记录本轮蓝图。可在设置中开启自动重建。' };
+    }
+
+    function blueprintActive(state) {
+        return state.settings.autoBlueprint && state.settings.blueprint && EffectsManager.hasSpecial(state, 'autoUpgrade');
+    }
+
+    function blueprintStep(state) {
+        // 手动订单、试炼选择和轮回祝福优先。每次最多执行一笔，不产生等待订单。
+        if (!blueprintActive(state) || state.queue.items.length || Blessings.hasOffer(state)) return;
+        const plan = state.settings.blueprint;
+        for (const name of plan.techs) {
+            if (state.techs[name].researched || !ProductionEngine.techAvailable(state, name)) continue;
+            const price = QueueEngine.quote(state, 'tech', name);
+            if (Object.keys(price).some(k => RESOURCES_CONFIG[k].prestige)) continue;
+            if (ResourcesManager.canAfford(price)) return QueueEngine.enqueue(state, 'tech', name, 1, { queueIfUnaffordable: false });
+        }
+        // 先补上基础生产和住房，再轮流补齐各类建筑。
+        const pop = state.localResources.population;
+        let best = null, score = Infinity;
+        for (const name of BUILDINGS_ORDER) {
+            const b = state.buildings[name], target = plan.buildings[name] || 0;
+            if (!b.unlocked || b.count >= target) continue;
+            const cfg = BUILDINGS_CONFIG[name];
+            if (cfg.pop && pop.used >= pop.capacity && !EffectsManager.hasSpecial(state, 'perfectEfficiency')) continue;
+            const price = ProductionEngine.buildingPrice(state, name);
+            if (!ResourcesManager.canAfford(price)) continue;
+            const priority = name === '拾荒棚' && !b.count ? -2 :
+                (cfg.providesLocal.population && pop.used >= pop.capacity ? -1 : b.count / target);
+            if (priority < score) { best = name; score = priority; }
+        }
+        if (best) return QueueEngine.enqueue(state, 'building', best, 1, { queueIfUnaffordable: false });
+    }
+
     /* ---------------- 自动化 ---------------- */
     function autoBuildStep(state) {
+        if (blueprintActive(state)) return blueprintStep(state);
         if (!state.settings.autoBuild) return null;
         if (!EffectsManager.hasSpecial(state, 'autoBuild')) return null;
         if (QueueEngine.isFull(state)) return null;                       // 队列满了就先等
@@ -7499,7 +7658,7 @@ window.CHANGELOG_DATA = {
 
     /* 自动买升级：和自动建造共用建造队列，买得起才会下单 */
     function autoUpgradeStep(state) {
-        if (!state.settings.autoUpgrade) return null;
+        if (blueprintActive(state) || !state.settings.autoUpgrade) return null;
         if (!EffectsManager.hasSpecial(state, 'autoUpgrade')) return null;
         if (QueueEngine.isFull(state)) return null;
         let best = null, bestPrice = null;
@@ -7557,7 +7716,7 @@ window.CHANGELOG_DATA = {
         toggleChallenge, activeStars, relicGain, starGain, coreGain, resetAvailability,
         ashGain,
         prestige, performReset, autoBuildStep, autoExpeditionStep, startExpedition,
-        autoUpgradeStep, AUTO_EXP_MIN_CHANCE,
+        autoUpgradeStep, AUTO_EXP_MIN_CHANCE, captureBlueprint, blueprintActive,
     };
 })();
 
@@ -7568,6 +7727,8 @@ window.CHANGELOG_DATA = {
 (function () {
     /* 存档键：改名后使用新键，但会读取旧键并自动迁移，避免老玩家丢档 */
     const SAVE_KEY = 'arcane-embers-save';
+    const HISTORY_KEY = SAVE_KEY + '-history';
+    let clearing = false;
     const LEGACY_SAVE_KEYS = ['magic-rebuilder-save'];
 
     function readRaw() {
@@ -7590,14 +7751,16 @@ window.CHANGELOG_DATA = {
             if (k === 'effects') continue;
             data[k] = state[k];
         }
-        data.lastSave = Date.now();
+        data.lastSave = data.lastTick = Date.now();
+        data.offlineReport = null;
         return JSON.stringify(data);
     }
 
     function save(state) {
+        if (clearing) return false;
         try {
             localStorage.setItem(SAVE_KEY, serialize(state));
-            state.lastSave = Date.now();
+            state.lastSave = state.lastTick = Date.now();
             return true;
         } catch (e) {
             console.warn('保存失败', e);
@@ -7629,7 +7792,7 @@ window.CHANGELOG_DATA = {
         }
         initState();
         for (const k in data) {
-            if (k === 'effects') continue;
+            if (k === 'effects' || !Object.prototype.hasOwnProperty.call(state, k)) continue;
             state[k] = data[k];
         }
         /* 无论来源版本多旧，载入完成后都以当前结构版本保存。 */
@@ -7773,7 +7936,14 @@ window.CHANGELOG_DATA = {
         state.queue.items = state.queue.items.filter(it =>
             it && typeof it === 'object' &&
             ['building', 'tech', 'upgrade'].indexOf(it.kind) >= 0 &&
-            typeof it.name === 'string');
+            typeof it.name === 'string' &&
+            Object.prototype.hasOwnProperty.call(it.kind === 'tech' ? TECHS_CONFIG :
+                it.kind === 'building' ? BUILDINGS_CONFIG : UPGRADES_CONFIG, it.name)).map((it, i) => {
+                const count = it.kind === 'building' ? Math.min(25, Math.max(1, wholeNonNegative(it.count, 1))) : 1;
+                const built = it.seq ? Math.min(count, wholeNonNegative(it.built, 0)) : 0;
+                return { id: 'loaded' + i, kind: it.kind, name: it.name, count, built, state: it.state, cost: it.cost,
+                    remaining: count - built, seq: it.kind === 'building' };
+            }).filter(it => it.remaining > 0);
         /* 轮回祝福：旧档没有这个字段（本轮视为未选祝福，下一次重置才会有候选） */
         state.run = plainObject(state.run);
         if (!Array.isArray(state.run.blessings)) state.run.blessings = [];
@@ -7912,7 +8082,21 @@ window.CHANGELOG_DATA = {
         if (!Array.isArray(state.activeEffects)) state.activeEffects = [];
         state.activeEffects = state.activeEffects.filter(e => e && typeof e === 'object');
         if (!Array.isArray(state.eventLogs)) state.eventLogs = [];
-        state.eventLogs = state.eventLogs.filter(line => typeof line === 'string');
+        state.eventLogs = state.eventLogs.filter(line => line && typeof line.text === 'string').slice(0, 60);
+        state.stats.peakStars = Math.max(nonNegative(state.stats.peakStars, 0), state.resources['星辉'].amount);
+        state.run.ritualPaid = state.techs['永寂仪式'].researched ? Math.min(120, wholeNonNegative(state.run.ritualPaid, 0)) : 0;
+        const plan = state.settings.blueprint;
+        if (plan && Array.isArray(plan.techs)) {
+            const techs = TECHS_ORDER.filter(n => plan.techs.includes(n) &&
+                !Object.keys(TECHS_CONFIG[n].cost).some(k => RESOURCES_CONFIG[k].prestige));
+            const buildings = {};
+            for (const name of BUILDINGS_ORDER) {
+                const count = wholeNonNegative(plan.buildings?.[name], 0);
+                if (count) buildings[name] = count;
+            }
+            state.settings.blueprint = { techs, buildings };
+        } else state.settings.blueprint = null;
+        state.settings.autoBlueprint = !!state.settings.blueprint && state.settings.autoBlueprint === true;
         if (state.pendingEvent === undefined) state.pendingEvent = null;
         if (window.Heroes && Heroes.sanitizeActive) {
             Heroes.sanitizeActive(state, needsRosterMigration);
@@ -7927,14 +8111,18 @@ window.CHANGELOG_DATA = {
         try {
             const data = JSON.parse(found.raw);
             if (!data || typeof data !== 'object') return false;
-            const seconds = data.lastTick ? Math.max(0, (Date.now() - data.lastTick) / 1000) : 0;
+            const savedAt = finiteNumber(data.lastSave, 0) || finiteNumber(data.lastTick, 0);
+            const seconds = savedAt > 0 ? Math.max(0, (Date.now() - savedAt) / 1000) : 0;
             applyData(state, data);
             state.pendingEvent = null;
-            if (seconds > 60) applyOffline(state, seconds);
+            state.offlineReport = null;
+            if (seconds >= 60 && !state.paused) {
+                applyOffline(state, seconds);
+                if (state.settings.autosave && found.key === SAVE_KEY) save(state);
+            }
             state.lastTick = Date.now();
-            if (found.key !== SAVE_KEY) {
+            if (found.key !== SAVE_KEY && save(state)) {
                 /* 从旧名字的存档迁移到新键 */
-                save(state);
                 try { localStorage.removeItem(found.key); } catch (e) { /* 忽略 */ }
                 EventEngine.addLog(state, '📜 存档已迁移到新版本（秘法余烬）。');
             }
@@ -7949,30 +8137,55 @@ window.CHANGELOG_DATA = {
         const maxSec = (2 + EffectsManager.additive(state, 'offlineHours')) * 3600;
         const capped = Math.min(seconds, maxSec);
         if (capped < 60) return null;
-        const speed = state.speed || 1;
-        const days = capped * speed;
+        if (state.paused || !Number.isFinite(capped)) return null;
         const factor = EffectsManager.hasSpecial(state, 'offlinePerfect') ? 1 : 0.5;
-        const gains = {};
-        for (const k in state.resources) {
-            const r = state.resources[k];
-            if (RESOURCES_CONFIG[k].prestige) continue;
-            if (r.production > 0) {
-                const g = r.production * days * factor;
-                const before = r.amount;
-                r.amount = Math.min(r.cap, r.amount + g);
-                if (r.amount - before > 1e-6) gains[k] = r.amount - before;
+        const start = state.gameDays;
+        const initial = {};
+        for (const k in state.resources) initial[k] = state.resources[k].amount;
+        const pending = () => state.queue.items.reduce((sum, it) => sum + (it.seq ? it.remaining : 1), 0);
+        const ordered = pending();
+        // 前几分钟细算，长离线有界分段。已有订单、效果到期、仓满与断供优先切分。
+        let left = capped;
+        for (let i = 0; left > 1e-7 && i < 1500; i++) {
+            QueueEngine.tick(state);
+            const speed = state.speed || 1;
+            let step = Math.min(left, Math.max(1, capped / 600));
+            for (const item of state.queue.items) {
+                const eta = QueueEngine.eta(state, item);
+                if (eta > 0) step = Math.min(step, eta / factor);
             }
+            for (const effect of state.activeEffects) {
+                if (effect.remain > 0) step = Math.min(step, effect.remain / speed);
+            }
+            for (const k in state.resources) {
+                const r = state.resources[k];
+                if (RESOURCES_CONFIG[k].prestige || !r.production) continue;
+                const room = r.production > 0 ? r.cap - r.amount : r.amount;
+                if (room > 1e-6) step = Math.min(step, room / Math.abs(r.production) / speed / factor);
+            }
+            step = Math.min(left, Math.max(step, Math.min(left, 0.1), left / (1500 - i)));
+            const days = step * speed;
+            TradeEngine.tick(state, days * factor);
+            ProductionEngine.computeProductionAndCaps(state, days * factor);
+            ProductionEngine.accrue(state, days * factor);
+            state.gameDays += days;
+            EventEngine.tickEffects(state, days);
+            left -= step;
         }
-        state.gameDays += days;
+        QueueEngine.tick(state);
+        ProductionEngine.computeProductionAndCaps(state);
+        const gains = {};
+        for (const k in initial) {
+            const delta = state.resources[k].amount - initial[k];
+            if (Math.abs(delta) > 1e-6) gains[k] = delta;
+        }
+        const completed = ordered - pending();
         state.offlineReport = {
-            seconds: capped,
-            realSeconds: seconds,
-            days: days,
-            factor: factor,
-            gains: gains,
-            efficiency: factor,
+            seconds: capped, realSeconds: seconds, days: state.gameDays - start,
+            factor, gains, efficiency: factor, completed,
         };
-        EventEngine.addLog(state, '🌙 离线 ' + Utils.fmtDuration(seconds) + '（结算 ' + Utils.fmtDuration(capped) + '，效率 ' + effectivePct(factor) + '）');
+        EventEngine.addLog(state, '🌙 离线 ' + Utils.fmtDuration(seconds) + '，结算 ' +
+            Utils.fmtDuration(capped) + '，效率 ' + effectivePct(factor) + '，完成 ' + completed + ' 项。');
         return state.offlineReport;
     }
 
@@ -7984,34 +8197,89 @@ window.CHANGELOG_DATA = {
         catch (e) { return json; }
     }
 
-    function importSave(state, text) {
+    function readHistory() {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (!raw) return [];
+        const entries = JSON.parse(raw);
+        if (!Array.isArray(entries)) throw new Error('备份列表损坏');
+        return entries.filter(entry => entry && typeof entry.raw === 'string' && Number.isFinite(entry.time)).slice(0, 3);
+    }
+
+    function backups() {
+        try { return readHistory().map(({ time, reason, buildings, resets }) => ({ time, reason, buildings, resets })); }
+        catch (e) { return []; }
+    }
+
+    function importSave(state, text, restoring) {
         text = (text || '').trim();
         if (!text) return { ok: false, msg: '存档内容为空。' };
-        let json = text;
-        if (text[0] !== '{') {
-            try { json = decodeURIComponent(escape(atob(text))); } catch (e) { return { ok: false, msg: '无法解析这段存档文本。' }; }
-        }
+        let data;
         try {
-            const data = JSON.parse(json);
+            const json = text[0] === '{' ? text : decodeURIComponent(escape(atob(text)));
+            data = JSON.parse(json);
+            if (!data || !data.resources || !data.buildings || !data.techs ||
+                [data.resources, data.buildings, data.techs].some(v => typeof v !== 'object' || Array.isArray(v)) ||
+                !Number.isFinite(data.resources['木材']?.amount) || !data.techs['拾荒'] ||
+                !data.buildings['拾荒棚']) throw new Error('存档结构无效');
+            if (data.version > SAVE_VERSION) return { ok: false, msg: '这是更新版本的存档，请先更新游戏。' };
+        } catch (e) { return { ok: false, msg: '无法识别存档，请检查是否复制完整。' }; }
+
+        // initState 会重新分配各子对象，保留原引用以便失败时完整回滚。
+        const previous = { ...state };
+        let oldHistory, wroteHistory = false;
+        try {
+            const previousHistory = readHistory();
+            const time = Math.max(Date.now(), (previousHistory[0]?.time || 0) + 1);
+            const backup = {
+                time, reason: restoring ? '恢复前' : '导入前',
+                buildings: BUILDINGS_ORDER.reduce((total, name) => total + state.buildings[name].count, 0),
+                resets: ['relic', 'star', 'core', 'ash'].reduce((total, k) => total + state.stats.resets[k], 0),
+                raw: serialize(state),
+            };
+            oldHistory = localStorage.getItem(HISTORY_KEY);
+            const history = [backup, ...previousHistory].slice(0, 3);
             applyData(state, data);
             state.lastTick = Date.now();
             state.offlineReport = null;
-            save(state);
-            return { ok: true, msg: '存档导入成功。' };
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+            wroteHistory = true;
+            if (!save(state)) throw new Error('保存失败');
+            return { ok: true, msg: (restoring ? '恢复成功。' : '导入成功。') + '原进度已保存在设置的本地备份中。' };
         } catch (e) {
-            return { ok: false, msg: '存档格式错误。' };
+            Object.assign(state, previous);
+            if (wroteHistory) {
+                try {
+                    if (oldHistory === null) localStorage.removeItem(HISTORY_KEY);
+                    else localStorage.setItem(HISTORY_KEY, oldHistory);
+                } catch (ignored) { /* 主存档未写入 */ }
+            }
+            return { ok: false, msg: '操作已取消，原进度保留。请检查存档内容和浏览器存储空间。' };
         }
+    }
+
+    function restoreBackup(state, time) {
+        try {
+            const entry = readHistory().find(item => item.time === time);
+            if (entry) return importSave(state, entry.raw, true);
+        } catch (e) { /* 不覆盖当前进度 */ }
+        return { ok: false, msg: '未找到该备份，请重新打开设置。' };
     }
 
     function hardReset() {
         try {
+            clearing = true;
+            localStorage.removeItem(HISTORY_KEY);
             localStorage.removeItem(SAVE_KEY);
             for (const k of LEGACY_SAVE_KEYS) localStorage.removeItem(k);
-        } catch (e) {}
+        } catch (e) {
+            clearing = false;
+            if (window.UI) UI.toast('未能清除全部数据，请检查浏览器存储权限。', 'bad');
+            return;
+        }
         location.reload();
     }
 
-    window.SaveEngine = { save, load, hasSave, exportSave, importSave, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
+    window.SaveEngine = { save, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
 })();
 
 </script>
@@ -8050,21 +8318,7 @@ window.CHANGELOG_DATA = {
         TradeEngine.tick(state, gdt);
         ProductionEngine.computeProductionAndCaps(state);
 
-        for (const k in state.resources) {
-            const r = state.resources[k];
-            /* 兜底自愈：历史上被 NaN 污染过的存档（例如拿没有市价的资源去交易）
-               会在这里被清回 0，玩家不必重新开始。 */
-            if (!isFinite(r.amount)) r.amount = 0;
-            if (!isFinite(r.production)) r.production = 0;
-            if (Math.abs(r.production) < 1e-12) continue;
-            r.amount += r.production * gdt;
-            if (RESOURCES_CONFIG[k].prestige) {
-                if (r.amount < 0) r.amount = 0;
-            } else {
-                if (r.amount < 0) r.amount = 0;
-                if (r.amount > r.cap) r.amount = r.cap;
-            }
-        }
+        ProductionEngine.accrue(state, gdt);
 
         state.gameDays += gdt;
         state.stats.playSeconds += dt;
@@ -8460,7 +8714,7 @@ window.CHANGELOG_DATA = {
             else if (key === 'powerMult') out.push('军力 ' + U.fmtPct(v, 1));
             else if (key === 'queueSlots') out.push('建造队列 +' + v + ' 槽位');
             else if (key === 'heroSlots') out.push('英雄出战位 +' + v);
-            else if (key === 'queueDiscount') out.push('队列订单材料 ' + U.fmtPct(-v, 1));
+            else if (key === 'queueDiscount') out.push('建造、科技与升级材料 ' + U.fmtPct(-v, 1));
             else if (key === 'luck') out.push('召唤运气 +' + v.toFixed(2));
             else if (key === 'summonDiscount') out.push('召唤消耗 ' + U.fmtPct(-v, 1));
             else if (key === 'heroPower') out.push('英雄效果 ' + U.fmtPct(v, 1));
@@ -8553,7 +8807,9 @@ window.CHANGELOG_DATA = {
             if (b.active > 0) {
                 html += '<div class="kv"><span>当前效率</span><span class="' +
                     (st.efficiency >= 0.999 ? 'pos' : (st.efficiency > 0.4 ? 'neu' : 'neg')) + '">' + U.fmtPct(st.efficiency) + '</span></div>';
-                if (st.efficiency < 0.995) {
+                if (st.storageLimited) {
+                    html += '<div class="dim">成品满仓，只补充下游消耗。腾出空间后会自动恢复生产。</div>';
+                } else if (st.efficiency < 0.995) {
                     const lack = st.cons.filter(c => {
                         const r = s.resources[c.res];
                         return r && r.amount < r.cap * 0.05;
@@ -8870,7 +9126,7 @@ window.CHANGELOG_DATA = {
             html += '<div class="kv"><span>有效结算</span><span>' + U.fmtDuration(rep.seconds) + '</span></div>';
             html += '<div class="kv"><span>效率</span><span>' + Math.round(rep.factor * 100) + '%</span></div>';
             html += '<hr>';
-            for (const k in rep.gains) html += '<div class="kv"><span>' + G.esc(k) + '</span><span class="pos">+' + U.fmtNum(rep.gains[k]) + '</span></div>';
+            html += '<div>完成订单中的建造、研究与升级共 ' + (rep.completed || 0) + ' 项</div>' + offlineDelta(rep);
             return html;
         }
 
@@ -9079,7 +9335,7 @@ window.CHANGELOG_DATA = {
         if (!window.QueueEngine) return;
         const items = QueueEngine.items(s);
         const slots = QueueEngine.slots(s);
-        const sig = items.map(it => it.id).join(',') + '|' + slots + '|' + QueueEngine.discount(s).toFixed(3);
+        const sig = items.map(it => [it.id, it.kind, it.name, it.count].join(':')).join(',') + '|' + slots + '|' + QueueEngine.discount(s).toFixed(3);
 
         if (box.__sig !== sig) {
             box.__sig = sig;
@@ -9103,8 +9359,8 @@ window.CHANGELOG_DATA = {
                 html += '</div>';
             }
             html += '</div>';
-            html += '<div class="hint mt6">订单材料折扣 −' + U.fmtPct(QueueEngine.discount(s), 0) +
-                '（上限 −' + U.fmtPct(QueueEngine.DISCOUNT_CAP, 0) + '）：折扣越低，订单要凑的材料越少。</div>';
+            html += '<div class="hint mt6">建造、科技与升级统一折扣 −' + U.fmtPct(QueueEngine.discount(s), 0) +
+                '（上限 −' + U.fmtPct(QueueEngine.DISCOUNT_CAP, 0) + '）：标价已扣除折扣。</div>';
             G.setHTML(box, html);
             for (const k in queueRefs) delete queueRefs[k];
             for (const it of items) {
@@ -9127,7 +9383,12 @@ window.CHANGELOG_DATA = {
                 ref.bar.className = 'bar ' + (blocked ? 'bad' : '');
             }
             if (blocked) G.setText(ref.time, '上限不足：' + blocked);
-            else if (eta === null) G.setText(ref.time, it.seq ? '等待材料' : '无法估算');
+            else if (eta === null) {
+                const needs = QueueEngine.currentCost(s, it);
+                const k = Object.keys(needs).find(key => s.resources[key].amount < needs[key] && s.resources[key].production <= 0);
+                G.setText(ref.time, k === '木材' && s.buildings['炭窑'].active ? '缺木材，增建伐木场或停用炭窑' :
+                    k ? k + '无净产出' : '等待材料');
+            }
             else if (eta <= 1e-9) G.setText(ref.time, '材料已就绪');
             else G.setText(ref.time, U.fmtDuration(eta) + ' 后建成');
             const cost = QueueEngine.currentCost(s, it) || {};
@@ -9181,13 +9442,14 @@ window.CHANGELOG_DATA = {
         const parties = ExpeditionEngine.parties(s);
         const slots = ExpeditionEngine.maxParties(s);
         /* 签名带上队伍 id：增减队伍都会重建，避免复用已被顶替的节点 */
-        const sig = parties.map(p => p.id).join(',') + '|' + slots;
+        const idlePower = parties.length ? '' : U.fmtNum(s.localResources.power.amount *
+            (1 + EffectsManager.additive(s, 'expeditionPower')));
+        const sig = parties.map(p => p.id + ':' + p.region).join(',') + '|' + slots + '|' + idlePower;
         if (box.__sig !== sig) {
             box.__sig = sig;
             for (const k in expRefs) delete expRefs[k];
             if (!parties.length) {
-                const power = s.localResources.power.amount * (1 + EffectsManager.additive(s, 'expeditionPower'));
-                G.setHTML(box, '<div class="panel-title">远征队</div><div class="hint">远征队待命中，当前军力 ' + U.fmtNum(power) + '。</div>');
+                G.setHTML(box, '<div class="panel-title">远征队</div><div class="hint">远征队待命中，当前军力 ' + idlePower + '。</div>');
                 return;
             }
             let html = '<div class="panel-title">远征中<span class="right">' + parties.length + ' / ' + slots + ' 支</span></div>';
@@ -9268,21 +9530,29 @@ window.CHANGELOG_DATA = {
     }
 
     function importModal() {
-        const html = '<h2>导入存档</h2><p>粘贴先前导出的文本。导入会覆盖当前进度。</p>' +
+        const html = '<h2>导入存档</h2><p>粘贴先前导出的文本。确认后会先备份当前进度，再导入新存档。</p>' +
             '<textarea placeholder="在此粘贴存档文本…"></textarea>' +
             '<div class="modal-actions"><button class="btn" data-act="closemodal">取消</button>' +
-            '<button class="btn primary" data-act="doimport">导入</button></div>';
+            '<button class="btn primary" data-act="doimport">下一步</button></div>';
         G.openModal(html);
+    }
+
+    function offlineDelta(rep) {
+        return Object.keys(rep.gains).map(k => {
+            const delta = rep.gains[k];
+            return '<div class="kv"><span>' + G.esc(k) + '</span><span class="' + (delta > 0 ? 'pos' : 'neg') + '">' +
+                (delta > 0 ? '+' : '−') + U.fmtNum(Math.abs(delta)) + '</span></div>';
+        }).join('') || '<div class="dim">库存没有变化</div>';
     }
 
     function offlineModal() {
         const rep = GameState.offlineReport;
         if (!rep) return;
-        const gains = Object.keys(rep.gains).map(k => '<div class="kv"><span>' + G.esc(k) + '</span><span class="pos">+' + U.fmtNum(rep.gains[k]) + '</span></div>').join('') || '<div class="dim">没有产生收益</div>';
         const html = '<h2>你离开的这段时间</h2>' +
             '<p>离线 ' + U.fmtDuration(rep.realSeconds) + '，其中结算 ' + U.fmtDuration(rep.seconds) +
             '（效率 ' + Math.round(rep.factor * 100) + '%）。提升「永恒延长」与「虚空自转」传承可以提高离线收益。</p>' +
-            '<h3>收获</h3>' + gains +
+            '<p>完成建造、研究与升级共 <b>' + rep.completed + '</b> 项。</p>' +
+            '<h3>库存净变化</h3><div class="hint">已计入生产消耗与订单支出</div>' + offlineDelta(rep) +
             '<div class="modal-actions"><button class="btn primary" data-act="closemodal">继续重建</button></div>';
         G.openModal(html);
     }
@@ -9352,7 +9622,7 @@ window.CHANGELOG_DATA = {
         html += '<div class="card-head"><div class="card-name">' + G.esc(name) +
             (st.modeName ? '<span class="tag">' + G.esc(st.modeName) + '</span>' : '') +
             (queued > 0 ? '<span class="tag queue">排队中 ×' + queued + '</span>' : '') +
-            (b.active > 0 && st.efficiency < 0.995 ? '<span class="tag warn">受限 ' + U.fmtPct(st.efficiency, 0) + '</span>' : '') +
+            (b.active > 0 && st.storageLimited ? '<span class="tag">满仓调节</span>' : st.efficiency < 0.995 ? '<span class="tag warn">受限 ' + U.fmtPct(st.efficiency, 0) + '</span>' : '') +
             '</div>';
         html += '<div class="card-count"><span class="count-stepper">' +
             '<button class="btn tiny step" data-act="active|' + G.esc(name) + '|-1"' +
@@ -9385,7 +9655,7 @@ window.CHANGELOG_DATA = {
             (blocked ? '队列已满' : (affordable ? '建造 ×1' : '排队等材料 ×1')) + '</button>';
         html += '<button class="btn tiny" data-act="buy|' + G.esc(name) + '|5"' + (blocked ? ' disabled' : '') + '>+5</button>';
         html += '<button class="btn tiny" data-act="buy|' + G.esc(name) + '|10"' + (blocked ? ' disabled' : '') + '>+10</button>';
-        html += '<button class="btn tiny" data-act="buy|' + G.esc(name) + '|max"' + (affordable && !queueFull ? '' : ' disabled') + '>最大</button>';
+        html += '<button class="btn tiny" data-act="buy|' + G.esc(name) + '|max"' + (affordable ? '' : ' disabled') + '>最大</button>';
         html += '<button class="btn tiny" data-act="toggle|' + G.esc(name) + '">' + (b.active > 0 ? '停用' : '启用') + '</button>';
         html += '</div>';
         html += '</div>';
@@ -9530,8 +9800,9 @@ window.CHANGELOG_DATA = {
         const cfg = TECHS_CONFIG[name];
         const t = s.techs[name];
         const available = ProductionEngine.techAvailable(s, name);
-        const affordable = ResourcesManager.canAfford(cfg.cost);
-        const capBlocked = Object.keys(cfg.cost).some(k => !RESOURCES_CONFIG[k].prestige && cfg.cost[k] > s.resources[k].cap);
+        const price = QueueEngine.quote(s, 'tech', name);
+        const affordable = ResourcesManager.canAfford(price);
+        const capBlocked = Object.keys(price).some(k => !RESOURCES_CONFIG[k].prestige && price[k] > s.resources[k].cap);
         const queued = window.QueueEngine ? QueueEngine.queuedCount(s, 'tech', name) > 0 : false;
         const queueFull = window.QueueEngine ? QueueEngine.isFull(s) : false;
 
@@ -9567,7 +9838,7 @@ window.CHANGELOG_DATA = {
                 '<span class="' + (s.techs[p].researched ? 'pos' : 'neg') + '">' + G.esc(p) + '</span>').join('、') + '</div>';
         }
         if (!t.researched) {
-            html += '<div class="price">' + G.costHtml(cfg.cost) + '</div>';
+            html += '<div class="price">' + G.costHtml(price) + '</div>';
             if (capBlocked) html += '<div class="hint neg">所需资源超过当前上限，需要建造仓库类建筑提升上限。</div>';
             const techBlocked = !available || queued || (!affordable && queueFull);
             const techLabel = queued ? '排队中…'
@@ -9788,15 +10059,15 @@ window.CHANGELOG_DATA = {
         },
         core: {
             title: '原初归寂', type: 'core',
-            desc: '让世界回到被书写之前的空白。最深的一层重置，产出原初之核。' +
+            desc: '原初之核按持有星辉的历史峰值计算，购买星辉强化不会降低收益。' +
                 '需要先把文明重新推到「虚空撕裂」这一步才能再次执行。',
-            gainText: s => '获得 <b>' + U.fmtInt(Actions.coreGain(s)) + '</b> 原初之核、<b>' + U.fmtInt(Actions.starGain(s) * 1.5) +
+            gainText: s => '获得 <b>' + U.fmtInt(Actions.coreGain(s)) + '</b> 原初之核、<b>' + U.fmtInt(Math.floor(Actions.starGain(s) * 1.5)) +
                 '</b> 星辉与 <b>' + U.fmtInt(Actions.relicGain(s) * 5) + '</b> 奥术遗物' + starBonusNote(s),
             need: s => (s.techs['虚空撕裂'] && s.techs['虚空撕裂'].researched) ? null : '需要先研究「虚空撕裂」（第 6 时代 · 虚空时代）',
         },
         ash: {
             title: '万象归墟', type: 'ash',
-            desc: '连「重置」这个词也一起归零，最后只剩下余烬。最深的一层重置，产出归墟之烬。' +
+            desc: '归墟之烬按现有原初之核加上本轮永寂仪式实付的核数计算。' +
                 '需要先把文明重新推到「永寂仪式」这一步才能再次执行。',
             gainText: s => '获得 <b>' + U.fmtInt(Actions.ashGain(s)) + '</b> 归墟之烬、<b>' + U.fmtInt(Actions.coreGain(s) * 2) +
                 '</b> 原初之核、<b>' + U.fmtInt(Actions.starGain(s) * 2) + '</b> 星辉与 <b>' +
@@ -9812,6 +10083,10 @@ window.CHANGELOG_DATA = {
         let html = '<div class="reset-card">';
         html += '<h3>' + info.title + '</h3>';
         html += '<p>' + info.desc + '</p>';
+        if (key === 'core') html += '<div class="hint">星辉峰值 ' +
+            U.fmtInt(Math.max(s.stats.peakStars, ResourcesManager.amount('星辉'))) + '</div>';
+        if (key === 'ash' && s.run.ritualPaid) html += '<div class="hint">含永寂仪式已支付的 ' +
+            U.fmtInt(s.run.ritualPaid) + ' 枚原初之核</div>';
         html += '<div class="reset-gain">' + info.gainText(s) + '</div>';
         if (need) html += '<div class="hint neg">' + G.esc(need) + '</div>';
         html += '<div class="card-actions"><button class="btn tiny gold" data-act="prestige|' + key + '"' + (need ? ' disabled' : '') + '>执行</button></div>';
@@ -10453,7 +10728,7 @@ window.CHANGELOG_DATA = {
     function saveSection() {
         const s = GameState;
         let html = '<div class="section-title">存档</div><div class="settings-card">';
-        html += '<div class="hint">进度保存在浏览器本地（约每 25 秒自动保存一次，离开页面时也会保存）。' +
+        html += '<div class="hint">进度保存在浏览器本地（启用自动保存后，每 25 秒和离开页面时保存）。' +
             '也可以导出成一段文本自己收好，或者把导出的文本粘贴回来覆盖当前进度。</div>';
         html += '<div class="btn-row mt6">';
         html += '<button class="btn" data-act="save">💾 立即保存</button>';
@@ -10464,8 +10739,18 @@ window.CHANGELOG_DATA = {
         html += '<label class="hint" style="cursor:pointer"><input type="checkbox" data-act="toggleAutosave"' +
             (s.settings.autosave ? ' checked' : '') + '> 启用自动保存</label>';
         html += '</div>';
+        html += '<div class="section-sub">本地备份</div>' +
+            '<div class="hint">导入或恢复前自动保留当前进度，最多 3 份。仅在此浏览器和当前网址可用，换设备前请导出。</div>';
+        const backups = SaveEngine.backups();
+        if (!backups.length) html += '<div class="hint mt6">暂无备份。首次导入后可在这里找回原进度。</div>';
+        for (const entry of backups) {
+            html += '<div class="backup-row"><div><b>' + G.esc(entry.reason) + '</b>　' +
+                G.esc(new Date(entry.time).toLocaleString('zh-CN', { hour12: false })) +
+                '<div class="hint">本轮建筑 ' + G.esc(entry.buildings) + ' 座　累计重置 ' + G.esc(entry.resets) +
+                ' 次</div></div><button class="btn tiny" data-act="restoreBackup|' + entry.time + '">恢复此备份</button></div>';
+        }
         html += '<div class="section-sub">危险操作</div>';
-        html += '<div class="hint">清除本地存档会彻底删除进度，包括所有传承强化、成就与英雄收藏，无法恢复。</div>';
+        html += '<div class="hint">清除本地存档会删除全部本地备份、传承强化、成就与英雄收藏，无法恢复。</div>';
         html += '<div class="btn-row mt6"><button class="btn danger" data-act="modal|hardreset">清除存档</button></div>';
         html += '</div>';
         return html;
@@ -10513,9 +10798,28 @@ window.CHANGELOG_DATA = {
             how: '先在「传承 → 奥术遗物」里买「自动符文」，再买「自动研习」',
         });
         html += '</div>';
+        html += '<div class="section-sub">重建蓝图' + (Actions.blueprintActive(s) ?
+            '<span class="tag">自动重建已开启</span>' : '') + '</div>';
+        if (EffectsManager.hasSpecial(s, 'autoUpgrade')) {
+            const plan = s.settings.blueprint;
+            html += '<div class="hint">记录已完成的普通科技和各类建筑数量。开启后每半秒尝试完成一项，优先手动订单。' +
+                '蓝图运行时接管自动建造、暂停自动买升级，不消耗传承资源。重置后选完祝福再启动。</div>';
+            if (plan) {
+                const techLeft = plan.techs.filter(n => !s.techs[n].researched).length;
+                const left = Object.keys(plan.buildings).reduce((sum, n) =>
+                    sum + Math.max(0, plan.buildings[n] - s.buildings[n].count), 0);
+                html += '<div class="hint mt6">已记录 ' + plan.techs.length + ' 项科技、' + Object.keys(plan.buildings).length +
+                    ' 种建筑。待重建 ' + techLeft + ' 项科技、' + left + ' 座建筑。</div>';
+            }
+            html += '<div class="btn-row mt6"><button class="btn" data-act="capturePlan">' +
+                (plan ? '更新蓝图' : '记录当前蓝图') + '</button>';
+            if (plan) html += '<button class="btn primary" data-act="togglePlan">' +
+                (s.settings.autoBlueprint ? '停止自动重建' : '开启自动重建') + '</button>';
+            html += '</div>';
+        } else html += '<div class="hint">🔒 购买传承「自动研习」后，可记录建筑和科技，供下一轮自动重建。</div>';
         html += '<div class="hint mt6">离线收益上限 ' + (2 + EffectsManager.additive(s, 'offlineHours')) + ' 小时（' +
             (EffectsManager.hasSpecial(s, 'offlinePerfect') ? '100%' : '50%') + ' 效率）。' +
-            '键盘：数字键 1-9 与 0 切换标签页，空格暂停，Ctrl+S 保存。</div>';
+            '离线推进已排队的订单，暂停时不结算。键盘：数字键 1-9 与 0 切换标签页，空格暂停，Ctrl+S 保存。</div>';
         html += '</div>';
         return html;
     }
@@ -10527,7 +10831,7 @@ window.CHANGELOG_DATA = {
         html += '<li>建筑的效率会同时受「原料短缺」与「人手不足」限制，效率又反过来影响产量与消耗。</li>';
         html += '<li>研究与建造都受资源<b>上限</b>限制，用仓库类建筑提高上限。</li>';
         html += '<li>建造 / 研究 / 升级：材料够就<b>立即完成</b>；不够时点击会<b>排队等材料</b>，右侧面板显示还要多久凑齐，凑齐的瞬间自动建成。</li>';
-        html += '<li>「时空回响」等重置会清空这一轮的进度，但保留传承资源、传承强化、成就、试炼与英雄收藏。</li>';
+        html += '<li>「时空回响」等重置会清空这一轮的进度，但保留传承资源、传承强化、成就、试炼与 EX 英雄。</li>';
         html += '</ul></div>';
         return html;
     }
@@ -10646,7 +10950,7 @@ window.CHANGELOG_DATA = {
         let techReady = 0;
         for (const n of TECHS_ORDER) {
             if (!s.techs[n].visible || s.techs[n].researched) continue;
-            if (ProductionEngine.techAvailable(s, n) && ResourcesManager.canAfford(TECHS_CONFIG[n].cost)) techReady++;
+            if (ProductionEngine.techAvailable(s, n) && ResourcesManager.canAfford(QueueEngine.quote(s, 'tech', n))) techReady++;
         }
         out.techs = techReady;
         let upReady = 0;
@@ -10949,16 +11253,36 @@ window.CHANGELOG_DATA = {
                 if (arg1 === 'export') Panels.exportModal();
                 else if (arg1 === 'import') Panels.importModal();
                 else if (arg1 === 'hardreset') {
-                    G.confirmBox('清除存档', '这会彻底删除本地存档与全部传承进度，无法恢复。确定吗？', () => SaveEngine.hardReset(), '清除存档');
+                    G.confirmBox('清除存档', '这会彻底删除本地存档、全部备份与传承进度，无法恢复。确定吗？', () => SaveEngine.hardReset(), '清除存档');
                 }
                 break;
             case 'doimport': {
                 const ta = document.querySelector('#modal-root textarea');
-                const r = SaveEngine.importSave(s, ta ? ta.value : '');
-                G.toast(r.msg, r.ok ? 'gold' : 'bad');
-                if (r.ok) { applyTheme(); G.closeModal(); }
+                const text = ta ? ta.value.trim() : '';
+                if (!text) { G.toast('请先粘贴存档文本。', 'bad'); break; }
+                G.confirmBox('确认导入存档', '即将覆盖当前全部进度。系统会先在本机备份，最多保留最近 3 份。', () => {
+                    finishTransfer(SaveEngine.importSave(s, text));
+                }, '备份并导入');
                 break;
             }
+            case 'restoreBackup':
+                G.confirmBox('恢复本地备份', '将恢复到所选备份的时间点。当前进度也会先备份。', () => {
+                    finishTransfer(SaveEngine.restoreBackup(s, Number(arg1)));
+                }, '备份并恢复');
+                break;
+            case 'capturePlan': {
+                const record = () => {
+                    const result = Actions.captureBlueprint(s);
+                    G.toast(result.msg, result.ok ? 'gold' : 'bad');
+                    computeRefresh();
+                };
+                if (s.settings.blueprint) G.confirmBox('更新蓝图', '将用本轮科技和建筑数量替换已记录的蓝图。', record, '更新');
+                else record();
+                break;
+            }
+            case 'togglePlan':
+                if (s.settings.blueprint) s.settings.autoBlueprint = !s.settings.autoBlueprint;
+                break;
             case 'copyGroup':
                 copyText('1126911018', '已复制 QQ 群号：1126911018');
                 break;
@@ -10986,6 +11310,11 @@ window.CHANGELOG_DATA = {
             act !== 'foldEra' && act !== 'foldDone' && act !== 'expandTech') computeRefresh();
     }
 
+    function finishTransfer(result) {
+        G.toast(result.msg, result.ok ? 'gold' : 'bad');
+        if (result.ok) { applyTheme(); computeRefresh(); }
+    }
+
     function computeRefresh() {
         ProductionEngine.updatePrices(GameState);
         ProductionEngine.computeProductionAndCaps(GameState);
@@ -11003,7 +11332,7 @@ window.CHANGELOG_DATA = {
         const gain = {
             relic: () => U.fmtInt(Actions.relicGain(s)) + ' 奥术遗物',
             star: () => U.fmtInt(Actions.relicGain(s) * 2) + ' 奥术遗物、' + U.fmtInt(Actions.starGain(s)) + ' 星辉',
-            core: () => U.fmtInt(Actions.relicGain(s) * 5) + ' 奥术遗物、' + U.fmtInt(Actions.starGain(s) * 1.5) + ' 星辉、' + U.fmtInt(Actions.coreGain(s)) + ' 原初之核',
+            core: () => U.fmtInt(Actions.relicGain(s) * 5) + ' 奥术遗物、' + U.fmtInt(Math.floor(Actions.starGain(s) * 1.5)) + ' 星辉、' + U.fmtInt(Actions.coreGain(s)) + ' 原初之核',
             ash: () => U.fmtInt(Actions.relicGain(s) * 10) + ' 奥术遗物、' + U.fmtInt(Actions.starGain(s) * 2) + ' 星辉、' +
                 U.fmtInt(Actions.coreGain(s) * 2) + ' 原初之核、' + U.fmtInt(Actions.ashGain(s)) + ' 归墟之烬',
         }[key];
@@ -11162,7 +11491,7 @@ window.CHANGELOG_DATA = {
             '<h3>第一件事</h3><ul>' +
             '<li>你已经带着一点废墟里捡来的木材与石料。先在「科技」里研究 <b>拾荒</b>、<b>搭建帐篷</b>、<b>伐木技术</b>、<b>采石技术</b>。</li>' +
             '<li>然后在「建筑」里建造：<b>帐篷</b>提供人口，<b>拾荒棚 / 伐木场 / 采石场</b>提供原料。</li>' +
-            '<li>人口是所有建筑的燃料，仓库决定你能囤多少——上限不够时就没法研究更贵的科技。</li>' +
+            '<li>开炭窑前先建 3 座伐木场。木炭满仓后会自动减产，腾出空间即可复工。</li>' +
             '<li>攒够 200 点「魔法知识上限」后，就可以在「传承」里执行第一次 <b>时空回响</b>，用奥术遗物买永久强化。</li>' +
             '</ul>' +
             '<p class="hint">提示：数字键 1-9 与 0 切换标签页，空格暂停，进度会自动保存在浏览器里；存档与更新日志在「设置」页。</p>' +

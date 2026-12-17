@@ -34,7 +34,7 @@
         let techReady = 0;
         for (const n of TECHS_ORDER) {
             if (!s.techs[n].visible || s.techs[n].researched) continue;
-            if (ProductionEngine.techAvailable(s, n) && ResourcesManager.canAfford(TECHS_CONFIG[n].cost)) techReady++;
+            if (ProductionEngine.techAvailable(s, n) && ResourcesManager.canAfford(QueueEngine.quote(s, 'tech', n))) techReady++;
         }
         out.techs = techReady;
         let upReady = 0;
@@ -337,16 +337,36 @@
                 if (arg1 === 'export') Panels.exportModal();
                 else if (arg1 === 'import') Panels.importModal();
                 else if (arg1 === 'hardreset') {
-                    G.confirmBox('清除存档', '这会彻底删除本地存档与全部传承进度，无法恢复。确定吗？', () => SaveEngine.hardReset(), '清除存档');
+                    G.confirmBox('清除存档', '这会彻底删除本地存档、全部备份与传承进度，无法恢复。确定吗？', () => SaveEngine.hardReset(), '清除存档');
                 }
                 break;
             case 'doimport': {
                 const ta = document.querySelector('#modal-root textarea');
-                const r = SaveEngine.importSave(s, ta ? ta.value : '');
-                G.toast(r.msg, r.ok ? 'gold' : 'bad');
-                if (r.ok) { applyTheme(); G.closeModal(); }
+                const text = ta ? ta.value.trim() : '';
+                if (!text) { G.toast('请先粘贴存档文本。', 'bad'); break; }
+                G.confirmBox('确认导入存档', '即将覆盖当前全部进度。系统会先在本机备份，最多保留最近 3 份。', () => {
+                    finishTransfer(SaveEngine.importSave(s, text));
+                }, '备份并导入');
                 break;
             }
+            case 'restoreBackup':
+                G.confirmBox('恢复本地备份', '将恢复到所选备份的时间点。当前进度也会先备份。', () => {
+                    finishTransfer(SaveEngine.restoreBackup(s, Number(arg1)));
+                }, '备份并恢复');
+                break;
+            case 'capturePlan': {
+                const record = () => {
+                    const result = Actions.captureBlueprint(s);
+                    G.toast(result.msg, result.ok ? 'gold' : 'bad');
+                    computeRefresh();
+                };
+                if (s.settings.blueprint) G.confirmBox('更新蓝图', '将用本轮科技和建筑数量替换已记录的蓝图。', record, '更新');
+                else record();
+                break;
+            }
+            case 'togglePlan':
+                if (s.settings.blueprint) s.settings.autoBlueprint = !s.settings.autoBlueprint;
+                break;
             case 'copyGroup':
                 copyText('1126911018', '已复制 QQ 群号：1126911018');
                 break;
@@ -374,6 +394,11 @@
             act !== 'foldEra' && act !== 'foldDone' && act !== 'expandTech') computeRefresh();
     }
 
+    function finishTransfer(result) {
+        G.toast(result.msg, result.ok ? 'gold' : 'bad');
+        if (result.ok) { applyTheme(); computeRefresh(); }
+    }
+
     function computeRefresh() {
         ProductionEngine.updatePrices(GameState);
         ProductionEngine.computeProductionAndCaps(GameState);
@@ -391,7 +416,7 @@
         const gain = {
             relic: () => U.fmtInt(Actions.relicGain(s)) + ' 奥术遗物',
             star: () => U.fmtInt(Actions.relicGain(s) * 2) + ' 奥术遗物、' + U.fmtInt(Actions.starGain(s)) + ' 星辉',
-            core: () => U.fmtInt(Actions.relicGain(s) * 5) + ' 奥术遗物、' + U.fmtInt(Actions.starGain(s) * 1.5) + ' 星辉、' + U.fmtInt(Actions.coreGain(s)) + ' 原初之核',
+            core: () => U.fmtInt(Actions.relicGain(s) * 5) + ' 奥术遗物、' + U.fmtInt(Math.floor(Actions.starGain(s) * 1.5)) + ' 星辉、' + U.fmtInt(Actions.coreGain(s)) + ' 原初之核',
             ash: () => U.fmtInt(Actions.relicGain(s) * 10) + ' 奥术遗物、' + U.fmtInt(Actions.starGain(s) * 2) + ' 星辉、' +
                 U.fmtInt(Actions.coreGain(s) * 2) + ' 原初之核、' + U.fmtInt(Actions.ashGain(s)) + ' 归墟之烬',
         }[key];
@@ -550,7 +575,7 @@
             '<h3>第一件事</h3><ul>' +
             '<li>你已经带着一点废墟里捡来的木材与石料。先在「科技」里研究 <b>拾荒</b>、<b>搭建帐篷</b>、<b>伐木技术</b>、<b>采石技术</b>。</li>' +
             '<li>然后在「建筑」里建造：<b>帐篷</b>提供人口，<b>拾荒棚 / 伐木场 / 采石场</b>提供原料。</li>' +
-            '<li>人口是所有建筑的燃料，仓库决定你能囤多少——上限不够时就没法研究更贵的科技。</li>' +
+            '<li>开炭窑前先建 3 座伐木场。木炭满仓后会自动减产，腾出空间即可复工。</li>' +
             '<li>攒够 200 点「魔法知识上限」后，就可以在「传承」里执行第一次 <b>时空回响</b>，用奥术遗物买永久强化。</li>' +
             '</ul>' +
             '<p class="hint">提示：数字键 1-9 与 0 切换标签页，空格暂停，进度会自动保存在浏览器里；存档与更新日志在「设置」页。</p>' +

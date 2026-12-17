@@ -57,7 +57,9 @@
             if (b.active > 0) {
                 html += '<div class="kv"><span>当前效率</span><span class="' +
                     (st.efficiency >= 0.999 ? 'pos' : (st.efficiency > 0.4 ? 'neu' : 'neg')) + '">' + U.fmtPct(st.efficiency) + '</span></div>';
-                if (st.efficiency < 0.995) {
+                if (st.storageLimited) {
+                    html += '<div class="dim">成品满仓，只补充下游消耗。腾出空间后会自动恢复生产。</div>';
+                } else if (st.efficiency < 0.995) {
                     const lack = st.cons.filter(c => {
                         const r = s.resources[c.res];
                         return r && r.amount < r.cap * 0.05;
@@ -374,7 +376,7 @@
             html += '<div class="kv"><span>有效结算</span><span>' + U.fmtDuration(rep.seconds) + '</span></div>';
             html += '<div class="kv"><span>效率</span><span>' + Math.round(rep.factor * 100) + '%</span></div>';
             html += '<hr>';
-            for (const k in rep.gains) html += '<div class="kv"><span>' + G.esc(k) + '</span><span class="pos">+' + U.fmtNum(rep.gains[k]) + '</span></div>';
+            html += '<div>完成订单中的建造、研究与升级共 ' + (rep.completed || 0) + ' 项</div>' + offlineDelta(rep);
             return html;
         }
 
@@ -583,7 +585,7 @@
         if (!window.QueueEngine) return;
         const items = QueueEngine.items(s);
         const slots = QueueEngine.slots(s);
-        const sig = items.map(it => it.id).join(',') + '|' + slots + '|' + QueueEngine.discount(s).toFixed(3);
+        const sig = items.map(it => [it.id, it.kind, it.name, it.count].join(':')).join(',') + '|' + slots + '|' + QueueEngine.discount(s).toFixed(3);
 
         if (box.__sig !== sig) {
             box.__sig = sig;
@@ -607,8 +609,8 @@
                 html += '</div>';
             }
             html += '</div>';
-            html += '<div class="hint mt6">订单材料折扣 −' + U.fmtPct(QueueEngine.discount(s), 0) +
-                '（上限 −' + U.fmtPct(QueueEngine.DISCOUNT_CAP, 0) + '）：折扣越低，订单要凑的材料越少。</div>';
+            html += '<div class="hint mt6">建造、科技与升级统一折扣 −' + U.fmtPct(QueueEngine.discount(s), 0) +
+                '（上限 −' + U.fmtPct(QueueEngine.DISCOUNT_CAP, 0) + '）：标价已扣除折扣。</div>';
             G.setHTML(box, html);
             for (const k in queueRefs) delete queueRefs[k];
             for (const it of items) {
@@ -631,7 +633,12 @@
                 ref.bar.className = 'bar ' + (blocked ? 'bad' : '');
             }
             if (blocked) G.setText(ref.time, '上限不足：' + blocked);
-            else if (eta === null) G.setText(ref.time, it.seq ? '等待材料' : '无法估算');
+            else if (eta === null) {
+                const needs = QueueEngine.currentCost(s, it);
+                const k = Object.keys(needs).find(key => s.resources[key].amount < needs[key] && s.resources[key].production <= 0);
+                G.setText(ref.time, k === '木材' && s.buildings['炭窑'].active ? '缺木材，增建伐木场或停用炭窑' :
+                    k ? k + '无净产出' : '等待材料');
+            }
             else if (eta <= 1e-9) G.setText(ref.time, '材料已就绪');
             else G.setText(ref.time, U.fmtDuration(eta) + ' 后建成');
             const cost = QueueEngine.currentCost(s, it) || {};
@@ -685,13 +692,14 @@
         const parties = ExpeditionEngine.parties(s);
         const slots = ExpeditionEngine.maxParties(s);
         /* 签名带上队伍 id：增减队伍都会重建，避免复用已被顶替的节点 */
-        const sig = parties.map(p => p.id).join(',') + '|' + slots;
+        const idlePower = parties.length ? '' : U.fmtNum(s.localResources.power.amount *
+            (1 + EffectsManager.additive(s, 'expeditionPower')));
+        const sig = parties.map(p => p.id + ':' + p.region).join(',') + '|' + slots + '|' + idlePower;
         if (box.__sig !== sig) {
             box.__sig = sig;
             for (const k in expRefs) delete expRefs[k];
             if (!parties.length) {
-                const power = s.localResources.power.amount * (1 + EffectsManager.additive(s, 'expeditionPower'));
-                G.setHTML(box, '<div class="panel-title">远征队</div><div class="hint">远征队待命中，当前军力 ' + U.fmtNum(power) + '。</div>');
+                G.setHTML(box, '<div class="panel-title">远征队</div><div class="hint">远征队待命中，当前军力 ' + idlePower + '。</div>');
                 return;
             }
             let html = '<div class="panel-title">远征中<span class="right">' + parties.length + ' / ' + slots + ' 支</span></div>';
@@ -772,21 +780,29 @@
     }
 
     function importModal() {
-        const html = '<h2>导入存档</h2><p>粘贴先前导出的文本。导入会覆盖当前进度。</p>' +
+        const html = '<h2>导入存档</h2><p>粘贴先前导出的文本。确认后会先备份当前进度，再导入新存档。</p>' +
             '<textarea placeholder="在此粘贴存档文本…"></textarea>' +
             '<div class="modal-actions"><button class="btn" data-act="closemodal">取消</button>' +
-            '<button class="btn primary" data-act="doimport">导入</button></div>';
+            '<button class="btn primary" data-act="doimport">下一步</button></div>';
         G.openModal(html);
+    }
+
+    function offlineDelta(rep) {
+        return Object.keys(rep.gains).map(k => {
+            const delta = rep.gains[k];
+            return '<div class="kv"><span>' + G.esc(k) + '</span><span class="' + (delta > 0 ? 'pos' : 'neg') + '">' +
+                (delta > 0 ? '+' : '−') + U.fmtNum(Math.abs(delta)) + '</span></div>';
+        }).join('') || '<div class="dim">库存没有变化</div>';
     }
 
     function offlineModal() {
         const rep = GameState.offlineReport;
         if (!rep) return;
-        const gains = Object.keys(rep.gains).map(k => '<div class="kv"><span>' + G.esc(k) + '</span><span class="pos">+' + U.fmtNum(rep.gains[k]) + '</span></div>').join('') || '<div class="dim">没有产生收益</div>';
         const html = '<h2>你离开的这段时间</h2>' +
             '<p>离线 ' + U.fmtDuration(rep.realSeconds) + '，其中结算 ' + U.fmtDuration(rep.seconds) +
             '（效率 ' + Math.round(rep.factor * 100) + '%）。提升「永恒延长」与「虚空自转」传承可以提高离线收益。</p>' +
-            '<h3>收获</h3>' + gains +
+            '<p>完成建造、研究与升级共 <b>' + rep.completed + '</b> 项。</p>' +
+            '<h3>库存净变化</h3><div class="hint">已计入生产消耗与订单支出</div>' + offlineDelta(rep) +
             '<div class="modal-actions"><button class="btn primary" data-act="closemodal">继续重建</button></div>';
         G.openModal(html);
     }

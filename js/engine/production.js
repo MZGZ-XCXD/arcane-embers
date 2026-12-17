@@ -35,7 +35,7 @@
 
     function costMultiplier(state) {
         const e = EffectsManager.get(state);
-        return 1 + (e.globalCost || 0);
+        return Math.max(0.4, 1 + (e.globalCost || 0));
     }
 
     /* 首座免费的建筑（配置里写了 freeFirst）：只在「还没建过」时为 0 造价。
@@ -57,10 +57,7 @@
     }
 
     function buildingPrice(state, name) {
-        const cfg = BUILDINGS_CONFIG[name];
-        const b = state.buildings[name];
-        if (isFreeFirst(cfg, b.count)) return {};
-        return stdCost(cfg.cost, cfg.growth, b.count, costMultiplier(state));
+        return QueueEngine.quote(state, 'building', name);
     }
 
     /* 指定「已建数量」时的价格（队列里批量建造需要预扣多座的成本） */
@@ -72,9 +69,7 @@
     }
 
     function upgradePrice(state, name) {
-        const cfg = UPGRADES_CONFIG[name];
-        const u = state.upgrades[name];
-        return stdCost(cfg.cost, cfg.growth, u.level, costMultiplier(state));
+        return QueueEngine.quote(state, 'upgrade', name);
     }
 
     /* 指定等级时的升级价格（队列里批量升级需要预扣多级成本） */
@@ -129,7 +124,8 @@
         return out;
     }
 
-    function computeProductionAndCaps(state) {
+    function computeProductionAndCaps(state, horizon) {
+        const dt = Math.max(DT, horizon || 0);
         const e = EffectsManager.refreshAllEffects(state);
         const perfectPop = !!e.specials.perfectEfficiency;
         const happyMult = happinessMult(state);
@@ -191,7 +187,7 @@
                 const ea = state.buildings[name].efficiency * r.active;
                 for (const k in r.prod) totalProd[k] = (totalProd[k] || 0) + r.prod[k] * ea;
                 for (const k in r.cons) totalCons[k] = (totalCons[k] || 0) + r.cons[k] * ea;
-                for (const k in r.providesLocal) localCap[k] = (localCap[k] || 0) + r.providesLocal[k] * ea;
+                for (const k in r.providesLocal) localCap[k] = (localCap[k] || 0) + r.providesLocal[k] * ea * localProvideMultiplier(state, name, k, e);
                 for (const k in r.requiresLocal) localUsed[k] = (localUsed[k] || 0) + r.requiresLocal[k] * ea;
             }
 
@@ -201,7 +197,7 @@
                 if (cons < 1e-9) { Rg[res] = 1; continue; }
                 const stock = state.resources[res] ? state.resources[res].amount : 0;
                 const prod = totalProd[res] || 0;
-                Rg[res] = Utils.clamp((stock + prod * DT) / (cons * DT), 0, 1.2);
+                Rg[res] = Utils.clamp((stock + prod * dt) / (cons * dt), 0, 1.2);
             }
 
             const Rl = {};
@@ -226,6 +222,35 @@
                 if (b.efficiency < 1e-5 && minR > 1e-5) b.efficiency = Math.min(1, (1e-5 + b.efficiency) * minR);
                 b.efficiency = Math.min(1, b.efficiency * minR);
             }
+        }
+
+        // 单产物加工链在满仓时只补下游所需。先计算下游再回推上游，
+        // 保留启用数、库容和劳动力，库存出现空位时立刻恢复。
+        const need = {}, supply = {};
+        const limited = [];
+        for (const name in raw) {
+            const r = raw[name], b = state.buildings[name];
+            b.stockFactor = 1;
+            for (const k in r.cons) need[k] = (need[k] || 0) + r.cons[k] * b.efficiency * b.active;
+            const keys = Object.keys(r.prod);
+            if (keys.length !== 1 || !Object.keys(r.cons).length || r.happiness ||
+                Object.keys(r.providesLocal).length || Object.keys(r.cfg.global || {}).length) continue;
+            const k = keys[0], stock = state.resources[k];
+            if (stock.amount + 1e-7 < stock.cap || state.market.resources[k]?.mode === 'sell') continue;
+            supply[k] = (supply[k] || 0) + r.prod[k] * b.efficiency * b.active;
+            limited.push({ b, r, k });
+        }
+        for (let pass = 0; pass < limited.length; pass++) {
+            let changed = false;
+            for (const { b, r, k } of limited) {
+                const ratio = Math.min(1, Math.max(0, need[k] || 0) / Math.max(1e-9, supply[k]));
+                if (ratio >= b.stockFactor - 1e-9) continue;
+                const reduction = (b.stockFactor - ratio) * b.active * b.efficiency;
+                for (const input in r.cons) need[input] -= reduction * r.cons[input];
+                b.stockFactor = ratio;
+                changed = true;
+            }
+            if (!changed) break;
         }
 
         /* ---------- 3. 写入产量 / 上限 / 局部资源 ---------- */
@@ -253,8 +278,8 @@
             const b = state.buildings[name];
             const effActive = b.efficiency * r.active;
 
-            for (const k in r.prod) state.resources[k].production += r.prod[k] * effActive;
-            for (const k in r.cons) state.resources[k].production -= r.cons[k] * effActive;
+            for (const k in r.prod) state.resources[k].production += r.prod[k] * effActive * b.stockFactor;
+            for (const k in r.cons) state.resources[k].production -= r.cons[k] * effActive * b.stockFactor;
             for (const k in r.caps) {
                 const mult = (k === '魔法知识') ? knowledgeCapBoost : capBoost;
                 state.resources[k].cap += r.caps[k] * r.active * mult;
@@ -454,7 +479,7 @@
             cap: baseMult.cap + boost.cap,
         };
         const happyMult = happinessMult(state);
-        const eff = b.active ? b.efficiency : 1;
+        const eff = b.active ? b.efficiency * (b.stockFactor ?? 1) : 1;
         const prod = [], cons = [], caps = [];
         const baseProd = resolve(active.produces, state);
         for (const r in baseProd) {
@@ -475,7 +500,7 @@
         for (const lr in baseProvided) provided[lr] = baseProvided[lr] * localProvideMultiplier(state, name, lr, e);
         return {
             prod: prod, cons: cons, caps: caps,
-            efficiency: eff,
+            efficiency: eff, storageLimited: b.active > 0 && b.stockFactor < 0.999,
             providesLocal: provided,
             requiresLocal: cfg.pop ? { population: cfg.pop } : {},
             happiness: active.happiness || 0,
@@ -514,7 +539,28 @@
         return out;
     }
 
+    // 在线与离线共用相同的资源增减和容量约束。
+    function accrue(state, gdt) {
+        for (const k in state.resources) {
+            const r = state.resources[k];
+            /* 兜底自愈：历史上被 NaN 污染过的存档（例如拿没有市价的资源去交易）
+               会在这里被清回 0，玩家不必重新开始。 */
+            if (!isFinite(r.amount)) r.amount = 0;
+            if (!isFinite(r.production)) r.production = 0;
+            if (Math.abs(r.production) < 1e-12) continue;
+            r.amount += r.production * gdt;
+            if (RESOURCES_CONFIG[k].prestige) {
+                if (r.amount < 0) r.amount = 0;
+            } else {
+                if (r.amount < 0) r.amount = 0;
+                if (r.amount > r.cap) r.amount = r.cap;
+            }
+        }
+
+    }
+
     window.ProductionEngine = {
+        accrue,
         GROWTH_BUMP, PERM_GROWTH_BUMP,
         computeProductionAndCaps,
         updatePrices,

@@ -30,7 +30,7 @@
         html += '<div class="card-head"><div class="card-name">' + G.esc(name) +
             (st.modeName ? '<span class="tag">' + G.esc(st.modeName) + '</span>' : '') +
             (queued > 0 ? '<span class="tag queue">排队中 ×' + queued + '</span>' : '') +
-            (b.active > 0 && st.efficiency < 0.995 ? '<span class="tag warn">受限 ' + U.fmtPct(st.efficiency, 0) + '</span>' : '') +
+            (b.active > 0 && st.storageLimited ? '<span class="tag">满仓调节</span>' : st.efficiency < 0.995 ? '<span class="tag warn">受限 ' + U.fmtPct(st.efficiency, 0) + '</span>' : '') +
             '</div>';
         html += '<div class="card-count"><span class="count-stepper">' +
             '<button class="btn tiny step" data-act="active|' + G.esc(name) + '|-1"' +
@@ -63,7 +63,7 @@
             (blocked ? '队列已满' : (affordable ? '建造 ×1' : '排队等材料 ×1')) + '</button>';
         html += '<button class="btn tiny" data-act="buy|' + G.esc(name) + '|5"' + (blocked ? ' disabled' : '') + '>+5</button>';
         html += '<button class="btn tiny" data-act="buy|' + G.esc(name) + '|10"' + (blocked ? ' disabled' : '') + '>+10</button>';
-        html += '<button class="btn tiny" data-act="buy|' + G.esc(name) + '|max"' + (affordable && !queueFull ? '' : ' disabled') + '>最大</button>';
+        html += '<button class="btn tiny" data-act="buy|' + G.esc(name) + '|max"' + (affordable ? '' : ' disabled') + '>最大</button>';
         html += '<button class="btn tiny" data-act="toggle|' + G.esc(name) + '">' + (b.active > 0 ? '停用' : '启用') + '</button>';
         html += '</div>';
         html += '</div>';

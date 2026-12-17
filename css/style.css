@@ -282,6 +282,17 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
     background: var(--bg-card); border: 1px solid var(--border-card);
     border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
 }
+.settings-card .hint { color: var(--text-secondary); }
+.backup-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap; padding: 8px 10px; margin-top: 6px;
+    background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px;
+    font-size: .8rem; font-variant-numeric: tabular-nums; line-height: 1.6;
+}
+.backup-row b { color: var(--text-heading); font-weight: 600; }
+.backup-row .btn { padding: 6px 10px; }
+.settings-card .section-sub .tag { margin-left: 8px; color: var(--good); }
+.modal .kv { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
 .section-sub {
     margin: 12px 0 4px; font-size: .78rem; color: var(--accent-2);
     padding-top: 8px; border-top: 1px solid var(--border);

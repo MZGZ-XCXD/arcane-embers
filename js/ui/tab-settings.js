@@ -7,7 +7,7 @@
     function saveSection() {
         const s = GameState;
         let html = '<div class="section-title">存档</div><div class="settings-card">';
-        html += '<div class="hint">进度保存在浏览器本地（约每 25 秒自动保存一次，离开页面时也会保存）。' +
+        html += '<div class="hint">进度保存在浏览器本地（启用自动保存后，每 25 秒和离开页面时保存）。' +
             '也可以导出成一段文本自己收好，或者把导出的文本粘贴回来覆盖当前进度。</div>';
         html += '<div class="btn-row mt6">';
         html += '<button class="btn" data-act="save">💾 立即保存</button>';
@@ -18,8 +18,18 @@
         html += '<label class="hint" style="cursor:pointer"><input type="checkbox" data-act="toggleAutosave"' +
             (s.settings.autosave ? ' checked' : '') + '> 启用自动保存</label>';
         html += '</div>';
+        html += '<div class="section-sub">本地备份</div>' +
+            '<div class="hint">导入或恢复前自动保留当前进度，最多 3 份。仅在此浏览器和当前网址可用，换设备前请导出。</div>';
+        const backups = SaveEngine.backups();
+        if (!backups.length) html += '<div class="hint mt6">暂无备份。首次导入后可在这里找回原进度。</div>';
+        for (const entry of backups) {
+            html += '<div class="backup-row"><div><b>' + G.esc(entry.reason) + '</b>　' +
+                G.esc(new Date(entry.time).toLocaleString('zh-CN', { hour12: false })) +
+                '<div class="hint">本轮建筑 ' + G.esc(entry.buildings) + ' 座　累计重置 ' + G.esc(entry.resets) +
+                ' 次</div></div><button class="btn tiny" data-act="restoreBackup|' + entry.time + '">恢复此备份</button></div>';
+        }
         html += '<div class="section-sub">危险操作</div>';
-        html += '<div class="hint">清除本地存档会彻底删除进度，包括所有传承强化、成就与英雄收藏，无法恢复。</div>';
+        html += '<div class="hint">清除本地存档会删除全部本地备份、传承强化、成就与英雄收藏，无法恢复。</div>';
         html += '<div class="btn-row mt6"><button class="btn danger" data-act="modal|hardreset">清除存档</button></div>';
         html += '</div>';
         return html;
@@ -67,9 +77,28 @@
             how: '先在「传承 → 奥术遗物」里买「自动符文」，再买「自动研习」',
         });
         html += '</div>';
+        html += '<div class="section-sub">重建蓝图' + (Actions.blueprintActive(s) ?
+            '<span class="tag">自动重建已开启</span>' : '') + '</div>';
+        if (EffectsManager.hasSpecial(s, 'autoUpgrade')) {
+            const plan = s.settings.blueprint;
+            html += '<div class="hint">记录已完成的普通科技和各类建筑数量。开启后每半秒尝试完成一项，优先手动订单。' +
+                '蓝图运行时接管自动建造、暂停自动买升级，不消耗传承资源。重置后选完祝福再启动。</div>';
+            if (plan) {
+                const techLeft = plan.techs.filter(n => !s.techs[n].researched).length;
+                const left = Object.keys(plan.buildings).reduce((sum, n) =>
+                    sum + Math.max(0, plan.buildings[n] - s.buildings[n].count), 0);
+                html += '<div class="hint mt6">已记录 ' + plan.techs.length + ' 项科技、' + Object.keys(plan.buildings).length +
+                    ' 种建筑。待重建 ' + techLeft + ' 项科技、' + left + ' 座建筑。</div>';
+            }
+            html += '<div class="btn-row mt6"><button class="btn" data-act="capturePlan">' +
+                (plan ? '更新蓝图' : '记录当前蓝图') + '</button>';
+            if (plan) html += '<button class="btn primary" data-act="togglePlan">' +
+                (s.settings.autoBlueprint ? '停止自动重建' : '开启自动重建') + '</button>';
+            html += '</div>';
+        } else html += '<div class="hint">🔒 购买传承「自动研习」后，可记录建筑和科技，供下一轮自动重建。</div>';
         html += '<div class="hint mt6">离线收益上限 ' + (2 + EffectsManager.additive(s, 'offlineHours')) + ' 小时（' +
             (EffectsManager.hasSpecial(s, 'offlinePerfect') ? '100%' : '50%') + ' 效率）。' +
-            '键盘：数字键 1-9 与 0 切换标签页，空格暂停，Ctrl+S 保存。</div>';
+            '离线推进已排队的订单，暂停时不结算。键盘：数字键 1-9 与 0 切换标签页，空格暂停，Ctrl+S 保存。</div>';
         html += '</div>';
         return html;
     }
@@ -81,7 +110,7 @@
         html += '<li>建筑的效率会同时受「原料短缺」与「人手不足」限制，效率又反过来影响产量与消耗。</li>';
         html += '<li>研究与建造都受资源<b>上限</b>限制，用仓库类建筑提高上限。</li>';
         html += '<li>建造 / 研究 / 升级：材料够就<b>立即完成</b>；不够时点击会<b>排队等材料</b>，右侧面板显示还要多久凑齐，凑齐的瞬间自动建成。</li>';
-        html += '<li>「时空回响」等重置会清空这一轮的进度，但保留传承资源、传承强化、成就、试炼与英雄收藏。</li>';
+        html += '<li>「时空回响」等重置会清空这一轮的进度，但保留传承资源、传承强化、成就、试炼与 EX 英雄。</li>';
         html += '</ul></div>';
         return html;
     }

@@ -73,15 +73,15 @@
         },
         core: {
             title: '原初归寂', type: 'core',
-            desc: '让世界回到被书写之前的空白。最深的一层重置，产出原初之核。' +
+            desc: '原初之核按持有星辉的历史峰值计算，购买星辉强化不会降低收益。' +
                 '需要先把文明重新推到「虚空撕裂」这一步才能再次执行。',
-            gainText: s => '获得 <b>' + U.fmtInt(Actions.coreGain(s)) + '</b> 原初之核、<b>' + U.fmtInt(Actions.starGain(s) * 1.5) +
+            gainText: s => '获得 <b>' + U.fmtInt(Actions.coreGain(s)) + '</b> 原初之核、<b>' + U.fmtInt(Math.floor(Actions.starGain(s) * 1.5)) +
                 '</b> 星辉与 <b>' + U.fmtInt(Actions.relicGain(s) * 5) + '</b> 奥术遗物' + starBonusNote(s),
             need: s => (s.techs['虚空撕裂'] && s.techs['虚空撕裂'].researched) ? null : '需要先研究「虚空撕裂」（第 6 时代 · 虚空时代）',
         },
         ash: {
             title: '万象归墟', type: 'ash',
-            desc: '连「重置」这个词也一起归零，最后只剩下余烬。最深的一层重置，产出归墟之烬。' +
+            desc: '归墟之烬按现有原初之核加上本轮永寂仪式实付的核数计算。' +
                 '需要先把文明重新推到「永寂仪式」这一步才能再次执行。',
             gainText: s => '获得 <b>' + U.fmtInt(Actions.ashGain(s)) + '</b> 归墟之烬、<b>' + U.fmtInt(Actions.coreGain(s) * 2) +
                 '</b> 原初之核、<b>' + U.fmtInt(Actions.starGain(s) * 2) + '</b> 星辉与 <b>' +
@@ -97,6 +97,10 @@
         let html = '<div class="reset-card">';
         html += '<h3>' + info.title + '</h3>';
         html += '<p>' + info.desc + '</p>';
+        if (key === 'core') html += '<div class="hint">星辉峰值 ' +
+            U.fmtInt(Math.max(s.stats.peakStars, ResourcesManager.amount('星辉'))) + '</div>';
+        if (key === 'ash' && s.run.ritualPaid) html += '<div class="hint">含永寂仪式已支付的 ' +
+            U.fmtInt(s.run.ritualPaid) + ' 枚原初之核</div>';
         html += '<div class="reset-gain">' + info.gainText(s) + '</div>';
         if (need) html += '<div class="hint neg">' + G.esc(need) + '</div>';
         html += '<div class="card-actions"><button class="btn tiny gold" data-act="prestige|' + key + '"' + (need ? ' disabled' : '') + '>执行</button></div>';
