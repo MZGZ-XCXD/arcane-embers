@@ -6,9 +6,13 @@
 > 旧名《魔法重建者 / Arcane Rebuilder》，自 v0.1.1 起更名为《**秘法余烬 / Arcane Embers**》，
 > 玩法、存档与代码结构都保持连续（旧存档会自动迁移）。
 
-## v0.13.1 · 切到其他标签页也能挂机
+## v0.13.2 · 修复满级后仍显示升级红点的问题
 
-[在线游玩](https://mzgz-xcxd.github.io/arcane-embers/) · [下载离线单文件](https://github.com/MZGZ-XCXD/arcane-embers/releases/download/v0.13.1/arcane-embers.html) · [版本公告](https://github.com/MZGZ-XCXD/arcane-embers/releases/tag/v0.13.1) · [完整更新日志](CHANGELOG.md)
+[在线游玩](https://mzgz-xcxd.github.io/arcane-embers/) · [下载离线单文件](https://github.com/MZGZ-XCXD/arcane-embers/releases/download/v0.13.2/arcane-embers.html) · [版本公告](https://github.com/MZGZ-XCXD/arcane-embers/releases/tag/v0.13.2) · [完整更新日志](CHANGELOG.md)
+
+「升级」标签上的数字只统计已解锁、未满级且材料足够的项目。升满最后一项后，红点立即消失。升级价格、等级上限和存档格式保持不变，保存后刷新网页即可更新。
+
+### v0.13.1 · 切到其他标签页也能挂机
 
 * **后台运行**　保留游戏标签页，切到其他网页或最小化窗口，资源生产、订单、远征和已开启的自动操作都会继续。手动暂停时停止计时。
 * **冻结后补算**　浏览器暂时冻结页面时，恢复后按在线规则补算。长时间冻结会分段估算，自动操作次数和产量可能与一直开在前台有差异。关闭页面或标签页被浏览器丢弃后重新加载，仍按离线规则结算。

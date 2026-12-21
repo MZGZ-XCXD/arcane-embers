@@ -145,16 +145,30 @@
     function toggleTechDetail(name) { fold.tech[name] = !fold.tech[name]; }
 
     /* ---------------- 升级 ---------------- */
+    // 卡片和标签红点共用同一判断。达到上限后没有下一档价格。
+    function upgradeStatus(s, name) {
+        const maxed = s.upgrades[name].level >= UPGRADES_CONFIG[name].cap;
+        const price = maxed ? null : ProductionEngine.upgradePrice(s, name);
+        return { maxed, price, affordable: !maxed && ResourcesManager.canAfford(price) };
+    }
+
+    function readyUpgradeCount() {
+        const s = GameState;
+        let count = 0;
+        for (const name of UPGRADES_ORDER) {
+            if (s.upgrades[name].visible && upgradeStatus(s, name).affordable) count++;
+        }
+        return count;
+    }
+
     function upgradeCard(name) {
         const s = GameState;
         const cfg = UPGRADES_CONFIG[name];
         const u = s.upgrades[name];
-        const price = ProductionEngine.upgradePrice(s, name);
-        const affordable = ResourcesManager.canAfford(price);
-        const maxed = u.level >= cfg.cap;
+        const { maxed, price, affordable } = upgradeStatus(s, name);
         const queued = window.QueueEngine ? QueueEngine.queuedCount(s, 'upgrade', name) > 0 : false;
         const queueFull = window.QueueEngine ? QueueEngine.isFull(s) : false;
-        let cls = 'card' + (affordable && !maxed ? ' affordable' : '') + (u.level > 0 ? ' researched' : '');
+        let cls = 'card' + (affordable ? ' affordable' : '') + (u.level > 0 ? ' researched' : '');
         const blocked = !maxed && !affordable && queueFull;
         const clickable = !maxed && !blocked;
         let html = '<div class="' + cls + (clickable ? ' clickable' : '') + '"' +
@@ -189,7 +203,7 @@
     }
 
     window.TabResearch = {
-        renderTechs, renderUpgrades,
+        renderTechs, renderUpgrades, readyUpgradeCount,
         fold, toggleEra, toggleDone, toggleTechDetail,
     };
 })();

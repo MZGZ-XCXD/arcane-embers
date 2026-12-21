@@ -3232,6 +3232,11 @@ window.CHANGELOG_DATA = {
     "source": "CHANGELOG.md",
     "overview": [
         {
+            "version": "0.13.2",
+            "date": "2026-12-21",
+            "summary": "修复「升级」标签仍把满级项目计入红点的问题"
+        },
+        {
             "version": "0.13.1",
             "date": "2026-12-17",
             "summary": "切到其他网页或最小化后继续挂机，冻结后补算，旧页不再自动覆盖其他页面的存档"
@@ -3423,6 +3428,18 @@ window.CHANGELOG_DATA = {
         }
     ],
     "versions": [
+        {
+            "version": "0.13.2",
+            "date": "2026-12-21",
+            "sections": [
+                {
+                    "title": "修复",
+                    "items": [
+                        "「升级」标签的红点只统计已解锁、未满级且材料足够的项目。最后一项升满后红点立即消失，材料再多也不会让满级项目重新触发提醒。"
+                    ]
+                }
+            ]
+        },
         {
             "version": "0.13.1",
             "date": "2026-12-17",
@@ -10023,16 +10040,30 @@ window.CHANGELOG_DATA = {
     function toggleTechDetail(name) { fold.tech[name] = !fold.tech[name]; }
 
     /* ---------------- 升级 ---------------- */
+    // 卡片和标签红点共用同一判断。达到上限后没有下一档价格。
+    function upgradeStatus(s, name) {
+        const maxed = s.upgrades[name].level >= UPGRADES_CONFIG[name].cap;
+        const price = maxed ? null : ProductionEngine.upgradePrice(s, name);
+        return { maxed, price, affordable: !maxed && ResourcesManager.canAfford(price) };
+    }
+
+    function readyUpgradeCount() {
+        const s = GameState;
+        let count = 0;
+        for (const name of UPGRADES_ORDER) {
+            if (s.upgrades[name].visible && upgradeStatus(s, name).affordable) count++;
+        }
+        return count;
+    }
+
     function upgradeCard(name) {
         const s = GameState;
         const cfg = UPGRADES_CONFIG[name];
         const u = s.upgrades[name];
-        const price = ProductionEngine.upgradePrice(s, name);
-        const affordable = ResourcesManager.canAfford(price);
-        const maxed = u.level >= cfg.cap;
+        const { maxed, price, affordable } = upgradeStatus(s, name);
         const queued = window.QueueEngine ? QueueEngine.queuedCount(s, 'upgrade', name) > 0 : false;
         const queueFull = window.QueueEngine ? QueueEngine.isFull(s) : false;
-        let cls = 'card' + (affordable && !maxed ? ' affordable' : '') + (u.level > 0 ? ' researched' : '');
+        let cls = 'card' + (affordable ? ' affordable' : '') + (u.level > 0 ? ' researched' : '');
         const blocked = !maxed && !affordable && queueFull;
         const clickable = !maxed && !blocked;
         let html = '<div class="' + cls + (clickable ? ' clickable' : '') + '"' +
@@ -10067,7 +10098,7 @@ window.CHANGELOG_DATA = {
     }
 
     window.TabResearch = {
-        renderTechs, renderUpgrades,
+        renderTechs, renderUpgrades, readyUpgradeCount,
         fold, toggleEra, toggleDone, toggleTechDetail,
     };
 })();
@@ -11048,12 +11079,7 @@ window.CHANGELOG_DATA = {
             if (ProductionEngine.techAvailable(s, n) && ResourcesManager.canAfford(QueueEngine.quote(s, 'tech', n))) techReady++;
         }
         out.techs = techReady;
-        let upReady = 0;
-        for (const n of UPGRADES_ORDER) {
-            if (!s.upgrades[n].visible) continue;
-            if (ResourcesManager.canAfford(ProductionEngine.upgradePrice(s, n))) upReady++;
-        }
-        out.upgrades = upReady;
+        out.upgrades = TabResearch.readyUpgradeCount();
         const avail = Actions.resetAvailability(s);
         out.ascend = (avail.relic ? 1 : 0) + (avail.star ? 1 : 0) +
             (avail.core ? 1 : 0) + (avail.ash ? 1 : 0);

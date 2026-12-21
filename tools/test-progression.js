@@ -77,6 +77,37 @@ test('最大批量、标价、自动购买和即时升级均按折后价格扣�
     assert.equal(s.upgrades.伐木工坊扩建.level, 1);
     assert.equal(s.resources.木材.amount, 0);
 });
+test('升级红点按各项上限消失，未解锁和材料不足的项目不计入', () => {
+    reset();
+    const file = 'js/ui/tab-research.js';
+    vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file });
+    const count = TabResearch.readyUpgradeCount;
+    for (const r of Object.values(s.resources)) r.amount = r.baseCap = 1e16;
+    assert.equal(count(), 0);
+    for (const name of UPGRADES_ORDER) {
+        const cfg = UPGRADES_CONFIG[name];
+        tech(cfg.tech);
+        s.upgrades[name].level = cfg.cap;
+    }
+    compute();
+    assert.equal(count(), 0);
+    const names = ['伐木工坊扩建', '时流校准', '遗物打捞'];
+    for (const name of names) s.upgrades[name].level--;
+    assert.equal(count(), 3);
+    const wood = ProductionEngine.upgradePrice(s, names[0]).木材;
+    s.resources.木材.amount = wood - 1;
+    assert.equal(count(), 2);
+    s.resources.木材.amount = wood;
+    assert.equal(count(), 3);
+    for (const [i, name] of names.entries()) {
+        assert.ok(Actions.buyUpgrade(s, name).ok);
+        assert.equal(s.upgrades[name].level, UPGRADES_CONFIG[name].cap);
+        assert.equal(count(), names.length - i - 1);
+    }
+    s.resources.木材.amount = 1e16;
+    assert.equal(count(), 0);
+});
+
 test('单产物满仓时停止浪费，仍供给下游，腾出库位后复工', () => {
     reset();
     place('帐篷', 8);

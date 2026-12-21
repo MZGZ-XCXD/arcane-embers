@@ -37,12 +37,7 @@
             if (ProductionEngine.techAvailable(s, n) && ResourcesManager.canAfford(QueueEngine.quote(s, 'tech', n))) techReady++;
         }
         out.techs = techReady;
-        let upReady = 0;
-        for (const n of UPGRADES_ORDER) {
-            if (!s.upgrades[n].visible) continue;
-            if (ResourcesManager.canAfford(ProductionEngine.upgradePrice(s, n))) upReady++;
-        }
-        out.upgrades = upReady;
+        out.upgrades = TabResearch.readyUpgradeCount();
         const avail = Actions.resetAvailability(s);
         out.ascend = (avail.relic ? 1 : 0) + (avail.star ? 1 : 0) +
             (avail.core ? 1 : 0) + (avail.ash ? 1 : 0);
