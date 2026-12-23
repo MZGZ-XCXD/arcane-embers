@@ -8,7 +8,7 @@
 
 ## v0.13.2 · 修复满级后仍显示升级红点的问题
 
-[在线游玩](https://mzgz-xcxd.github.io/arcane-embers/) · [下载离线单文件](https://github.com/MZGZ-XCXD/arcane-embers/releases/download/v0.13.2/arcane-embers.html) · [版本公告](https://github.com/MZGZ-XCXD/arcane-embers/releases/tag/v0.13.2) · [完整更新日志](CHANGELOG.md)
+[在线游玩](https://mzgz-xcxd.github.io/arcane-embers/) · [下载离线单文件](https://github.com/MZGZ-XCXD/arcane-embers/releases/download/v0.13.2/arcane-embers.html) · [版本公告](https://github.com/MZGZ-XCXD/arcane-embers/releases/tag/v0.13.2) · [完整更新日志](CHANGELOG.md) · [问题日志](问题日志.md)
 
 「升级」标签上的数字只统计已解锁、未满级且材料足够的项目。升满最后一项后，红点立即消失。升级价格、等级上限和存档格式保持不变，保存后刷新网页即可更新。
 
@@ -117,6 +117,7 @@ arcane-embers/
 ├── index.html                  入口（双击即玩）
 ├── README.md
 ├── CHANGELOG.md                更新日志（每次改动都写在这里）
+├── 问题日志.md                 已知问题、临时处理办法、复测与修复版本
 ├── .gitattributes              行尾统一为 LF，二进制文件不做转换
 ├── .gitignore
 ├── css/
@@ -232,8 +233,10 @@ node tools/stamp-version.js
 修好的东西怎么也显示不出来。**每次改完 `CHANGELOG.md` 并更新版本号后，都跑一次这个脚本**，
 玩家的浏览器下次打开就必定拿到新版，不用再教他们清缓存。
 
-完整的发版顺序：改代码 → 写 `CHANGELOG.md` → `node tools/gen-changelog.js` →
-`node tools/stamp-version.js` → `node tools/build-single-file.js` → 提交并推送。
+游戏修改通过测试后，更新版本号、README 和双日志。依次运行 `node tools/gen-changelog.js`、
+`node tools/stamp-version.js`、`node tools/build-single-file.js`，复测网页版和离线单文件版。
+推送到 `main` 后，以同一提交创建版本标签并发布 GitHub Release，附上更新公告和 `arcane-embers.html`。
+最后检查 GitHub Pages 上的游戏版本，重新下载附件并核对文件内容和离线启动结果。
 
 ## 兼容性
 
@@ -247,7 +250,9 @@ node tools/stamp-version.js
 QQ 群 **1126911018** —— 游戏内「设置」页里也有入口，可以一键复制群号。
 遇到 Bug、想提建议，或者只是想找人聊聊这游戏，都欢迎来。
 
-## 更新日志
+## 更新日志与问题日志
+
+[问题日志](问题日志.md) 按编号跟踪已知问题、临时处理办法和复测进度。修复后，在更新日志里注明问题编号，复测并发布后在问题日志中补上修复版本。
 
 所有变更都记录在 [CHANGELOG.md](CHANGELOG.md)。约定很简单：
 
