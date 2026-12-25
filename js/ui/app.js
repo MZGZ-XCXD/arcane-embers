@@ -111,8 +111,10 @@
                 ta.style.opacity = '0';
                 document.body.appendChild(ta);
                 ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
+                let copied;
+                try { copied = document.execCommand('copy'); }
+                finally { ta.remove(); }
+                if (!copied) throw new Error('copy failed');
                 ok();
             } catch (e) {
                 G.toast('复制失败，请手动记下：' + text, 'bad');
@@ -332,7 +334,7 @@
                 if (arg1 === 'export') Panels.exportModal();
                 else if (arg1 === 'import') Panels.importModal();
                 else if (arg1 === 'hardreset') {
-                    G.confirmBox('清除存档', '这会彻底删除本地存档、全部备份与传承进度，无法恢复。确定吗？', () => SaveEngine.hardReset(), '清除存档');
+                    G.confirmBox('清空存档', '将删除本浏览器当前站点的《秘法余烬》进度、传承、成就、英雄、设置和所有本地备份，清空后无法撤销。已导出的存档码和其他游戏的存档不受影响。要保留进度，请先取消并导出存档。', () => SaveEngine.hardReset(), '确认清空');
                 }
                 break;
             case 'doimport': {
@@ -362,6 +364,14 @@
             case 'togglePlan':
                 if (s.settings.blueprint) s.settings.autoBlueprint = !s.settings.autoBlueprint;
                 break;
+            case 'showChanges': {
+                const heading = document.getElementById('change-history');
+                if (heading) {
+                    heading.focus({ preventScroll: true });
+                    heading.scrollIntoView({ block: 'start' });
+                }
+                break;
+            }
             case 'copyGroup':
                 copyText('1126911018', '已复制 QQ 群号：1126911018');
                 break;

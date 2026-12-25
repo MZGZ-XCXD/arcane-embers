@@ -280,7 +280,7 @@
             let html = '<h4>' + cfg.icon + ' ' + G.esc(cfg.name) + '</h4>';
             html += '<div class="dim">' + G.esc(cfg.desc) + '</div><hr>';
             html += '<div class="kv"><span>状态</span><span class="' + (claimed ? 'pos' : 'dim') + '">' +
-                (claimed ? '已开拓（永久保留）' : '未开拓') + '</span></div>';
+                (claimed ? '本轮已开拓，重置后需重新开拓' : '未开拓') + '</span></div>';
             html += '<div class="kv"><span>需要科技</span><span>' + G.esc(cfg.tech || '—') + '</span></div>';
             if (!claimed) html += '<div class="kv"><span>开拓成本</span><span>' + G.priceHtml(Plots.cost(s, cfg.id)) + '</span></div>';
             html += '<hr>';

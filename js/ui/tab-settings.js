@@ -32,8 +32,8 @@
                 ' 次</div></div><button class="btn tiny" data-act="restoreBackup|' + entry.time + '">恢复此备份</button></div>';
         }
         html += '<div class="section-sub">危险操作</div>';
-        html += '<div class="hint">清除本地存档会删除全部本地备份、传承强化、成就与英雄收藏，无法恢复。</div>';
-        html += '<div class="btn-row mt6"><button class="btn danger" data-act="modal|hardreset">清除存档</button></div>';
+        html += '<div class="hint">清空后，本浏览器里这份存档和本地备份都会删除。想留下进度，请先导出存档。</div>';
+        html += '<div class="btn-row mt6"><button class="btn danger" data-act="modal|hardreset">清空存档</button></div>';
         html += '</div>';
         return html;
     }
@@ -119,27 +119,31 @@
         return html;
     }
 
-    /* ---------------- 更新日志 ---------------- */
-    /* ---------------- 玩家群 ---------------- */
+    /* ---------------- 玩家群与统计说明 ---------------- */
     function groupSection() {
-        return '<div class="section-title">玩家群</div><div class="settings-card">' +
-            '<div class="hint">遇到 Bug、想提建议，或者只是想找人聊聊这游戏，都欢迎加群：</div>' +
-            '<div class="group-row mt6">' +
-            '<span class="group-label">QQ 群</span>' +
+        return '<div class="settings-card player-group">' +
+            '<div class="group-row"><span class="group-label">玩家 QQ 群</span>' +
             '<b class="group-no">1126911018</b>' +
-            '<button class="btn tiny" data-act="copyGroup">复制群号</button>' +
-            '</div></div>';
+            '<button class="btn tiny" data-act="copyGroup">复制群号</button></div>' +
+            '<div class="hint mt6">群里有游戏攻略和玩家分享的存档。我是《秘法余烬》的作者，会在群里答疑，也负责更新游戏。</div></div>';
     }
 
-    /* 当前版本号（取更新日志里最新的一条）。
-       页面文件会被浏览器缓存，所以这里也说明一句：比仓库里的版本旧就说明是旧缓存。 */
+    function privacySection() {
+        return '<div class="section-title">访问统计与隐私</div><div class="settings-card">' +
+            '<div class="hint">正式在线版使用 Git游戏统计访问次数和页面在前台的时长，方便我了解大家玩了多久。切到后台挂机的时间不计入这项统计。</div>' +
+            '<div class="hint mt6">Git游戏会收到游戏编号、页面地址和标题、访问来源、设备信息、语言、访客和会话标识，也会记录打开、离开和全屏切换。' +
+            '从 Git游戏进入时，链接里的账号编号也会用于统计，浏览器可保留该编号 30 天。</div>' +
+            '<div class="hint mt6">游戏不会上报存档、存档码或你输入的文字。下载的单文件版不加载访问统计。</div></div>';
+    }
+
     function versionLine() {
         const d = window.CHANGELOG_DATA;
         const v = (d && d.overview && d.overview.length) ? d.overview[0] : null;
         if (!v) return '';
         return '<div class="settings-card" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">' +
             '<span class="hint">当前版本</span><span class="cl-ver">' + G.esc(v.version) + '</span>' +
-            '<span class="hint">（' + G.esc(v.date) + '）　比仓库里的最新版本旧，就说明这个页面是旧缓存：关掉标签页重新打开即可。</span>' +
+            '<span class="hint">（' + G.esc(v.date) + '）</span>' +
+            '<button class="btn tiny" data-act="showChanges">查看更新日志</button>' +
             '</div>';
     }
 
@@ -148,18 +152,7 @@
         if (!d || !d.versions || !d.versions.length) {
             return '<div class="section-title">更新日志</div><div class="settings-card"><div class="hint">没有找到更新日志数据。</div></div>';
         }
-        let html = '<div class="section-title">更新日志</div><div class="settings-card">';
-        html += '<div class="hint">所有改动都按版本记录在这里，最新的排在最上面。完整文档见仓库里的 CHANGELOG.md。</div>';
-        /* 版本总览 */
-        html += '<div class="cl-overview">';
-        for (const row of d.overview) {
-            html += '<div class="cl-row">' +
-                '<span class="cl-ver">' + G.esc(row.version) + '</span>' +
-                '<span class="cl-date">' + G.esc(row.date) + '</span>' +
-                '<span class="cl-sum">' + row.summary + '</span>' +
-                '</div>';
-        }
-        html += '</div>';
+        let html = '<div class="section-title" id="change-history" tabindex="-1">更新日志</div><div class="settings-card">';
         /* 各版本明细 */
         html += '<div class="cl-box">';
         for (const v of d.versions) {
@@ -180,13 +173,11 @@
     }
 
     function render() {
-        let html = '<div class="tab-intro">这一页是存档、运行选项与更新日志。游戏内的说明与快捷入口都收在这里，' +
-            '顶栏右侧的 ⚙ 也会直接跳到本页。</div>';
-        html += versionLine();
+        let html = versionLine() + groupSection();
         html += saveSection();
         html += runSection();
         html += guideSection();
-        html += groupSection();
+        html += privacySection();
         html += changelogSection();
         return html;
     }

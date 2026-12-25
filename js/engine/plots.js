@@ -49,7 +49,7 @@
         ResourcesManager.spend(c);
         state.plots.claimed.push(id);
         ProductionEngine.computeProductionAndCaps(state);
-        EventEngine.addLog(state, '🏕️ 开拓领地「' + cfg.name + '」完成，它的加成永久生效。');
+        EventEngine.addLog(state, '🏕️ 开拓领地「' + cfg.name + '」完成。加成持续到本轮结束，重置后需要重新开拓。');
         return { ok: true, msg: '开拓完成：' + cfg.name };
     }
 

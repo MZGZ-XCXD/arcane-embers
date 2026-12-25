@@ -18,6 +18,11 @@ const OUT = path.join(ROOT, 'dist', 'arcane-embers.html');
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const inlined = [];
 
+// 先剔除在线统计入口，避免把加载器或外部依赖带进离线包。
+const online = /<script src="js\/visits\.js(?:\?[^"]*)?" async><\/script>\s*/g;
+if ((html.match(online) || []).length !== 1) throw new Error('请核对在线统计入口。');
+html = html.replace(online, '');
+
 /* 引用可能带版本号（js/ui/app.js?v=0.7.4，见 tools/stamp-version.js）：取路径时要把它去掉 */
 html = html.replace(/<link rel="stylesheet" href="([^"?]+)(?:\?[^"]*)?">/g, (match, file) => {
     inlined.push(file);
@@ -36,6 +41,9 @@ html = html.replace(
     '改动请修改 index.html / css / js 后重新构建。 -->'
 );
 
+if (/gityx-track|js\/visits\.js|__arcaneVisits|data-site=|<script[^>]+\bsrc=/i.test(html)) {
+    throw new Error('单文件版仍含统计入口或外部脚本。');
+}
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, html);
 

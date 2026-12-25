@@ -1,4 +1,4 @@
-/* 领地标签页：开拓地块（永久保留） */
+/* 领地标签页：开拓地块（本轮有效） */
 (function () {
     const U = window.Utils;
     const G = window.UI;
@@ -46,9 +46,8 @@
                 '就可以在城墙之外开拓地块。</div>';
         }
         const claimed = Plots.claimedCount(s);
-        let html = '<div class="tab-intro">用资源开拓城墙之外的地块：每块地都要先研究对应科技，' +
-            '成本固定不涨。领地<b>不跨重置保留</b> —— 每一次重建都要重新把它们开拓一遍，' +
-            '所以这一层是「每轮中期的一段扩张」，而不是一次性的永久加成。</div>';
+        let html = '<div class="tab-intro">先研究地块对应的科技，再花材料开拓。每块地的基础价格固定。' +
+            '领地加成<b>只在本轮生效</b>，重置后需要重新开拓。</div>';
 
         html += '<div class="card-stats" style="margin-bottom:10px">';
         html += '<div class="row"><span class="k">已开拓</span><span class="v pos">' + claimed + ' / ' + PLOTS_CONFIG.length + '</span></div>';

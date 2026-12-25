@@ -314,21 +314,17 @@ h1, h2, h3, .serif { font-family: "Palatino Linotype", "Songti SC", Georgia, ser
     font-size: .7rem; color: var(--accent-2); margin-top: 2px;
     border-left: 2px solid var(--accent-2); padding-left: 6px;
 }
+.settings-card.player-group { margin-top: 10px; border-color: var(--accent-2); }
+#change-history { scroll-margin-top: 12px; }
 .group-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.group-label { font-size: .78rem; color: var(--text-dim); }
+.group-label { font-size: .92rem; font-weight: 600; color: var(--text-heading); }
 .group-no {
-    font-size: 1.02rem; letter-spacing: 1px; color: var(--accent-2);
+    font-size: 1.25rem; letter-spacing: 1px; color: var(--accent-2);
     font-variant-numeric: tabular-nums;
     user-select: all; -webkit-user-select: all;
 }
-.cl-overview { margin: 8px 0 4px; }
-.cl-row {
-    display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
-    font-size: .76rem; padding: 4px 0; border-bottom: 1px dashed var(--border);
-}
 .cl-ver { color: var(--accent-2); font-weight: 600; }
 .cl-date { color: var(--text-dim); font-size: .72rem; }
-.cl-sum { color: var(--text-secondary); flex: 1 1 220px; }
 .cl-box { max-height: 46vh; overflow-y: auto; margin-top: 8px; padding-right: 4px; }
 .cl-version { margin-bottom: 10px; }
 .cl-version-head { display: flex; align-items: baseline; gap: 8px; }
@@ -841,7 +837,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     .policy-val { min-width: 70px; }
     .tabs { padding: 5px 0; }
     .tab { padding: 6px 9px; font-size: .75rem; }
-    .group-no { font-size: .95rem; }
+    .group-no { font-size: 1.15rem; }
 }
 
 </style>
@@ -1466,7 +1462,7 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     });
     T('领地开拓', {
         era: 2, cost: { 魔法知识: 80 }, pre: ['抄写术'],
-        desc: '第一批人愿意在城墙之外住下来。开启「领地」——用资源开拓地块，永久获得加成。',
+        desc: '第一批人愿意在城墙之外住下来。开启「领地」。地块加成只在本轮生效，重置后需要重新开拓。',
     });
     T('基础储存', {
         era: 1, cost: { 木材: 60 }, pre: ['采石技术'],
@@ -3232,6 +3228,11 @@ window.CHANGELOG_DATA = {
     "source": "CHANGELOG.md",
     "overview": [
         {
+            "version": "0.13.3",
+            "date": "2026-12-25",
+            "summary": "正式在线版接入 Git游戏访问统计，设置页增加隐私说明，修正领地加成的有效期提示（AE-002）"
+        },
+        {
             "version": "0.13.2",
             "date": "2026-12-21",
             "summary": "修复「升级」标签仍把满级项目计入红点的问题"
@@ -3428,6 +3429,31 @@ window.CHANGELOG_DATA = {
         }
     ],
     "versions": [
+        {
+            "version": "0.13.3",
+            "date": "2026-12-25",
+            "sections": [
+                {
+                    "title": "新增",
+                    "items": [
+                        "正式在线版使用 Git游戏统计访问次数和前台停留时长。设置页列出统计范围。游戏不上传存档、存档码或输入的文字，单文件版不加载统计。"
+                    ]
+                },
+                {
+                    "title": "变更",
+                    "items": [
+                        "玩家 QQ 群 1126911018、复制群号和查看更新日志都在设置页顶部。点击「清空存档」会先列出删除范围，可以取消。",
+                        "兼容旧存档，保存后刷新即可。更换单文件前请先导出存档。同时打开多个游戏页时，请在最新的页面导入或恢复存档，避免旧页覆盖较新的进度（AE-001 仍待处理）。"
+                    ]
+                },
+                {
+                    "title": "修复",
+                    "items": [
+                        "修正领地科技说明、开拓日志和浮窗里的错误提示。加成只在本轮生效，重置后需要重新开拓。领地规则不变（AE-002）。"
+                    ]
+                }
+            ]
+        },
         {
             "version": "0.13.2",
             "date": "2026-12-21",
@@ -5938,7 +5964,7 @@ window.CHANGELOG_DATA = {
         ResourcesManager.spend(c);
         state.plots.claimed.push(id);
         ProductionEngine.computeProductionAndCaps(state);
-        EventEngine.addLog(state, '🏕️ 开拓领地「' + cfg.name + '」完成，它的加成永久生效。');
+        EventEngine.addLog(state, '🏕️ 开拓领地「' + cfg.name + '」完成。加成持续到本轮结束，重置后需要重新开拓。');
         return { ok: true, msg: '开拓完成：' + cfg.name };
     }
 
@@ -9138,7 +9164,7 @@ window.CHANGELOG_DATA = {
             let html = '<h4>' + cfg.icon + ' ' + G.esc(cfg.name) + '</h4>';
             html += '<div class="dim">' + G.esc(cfg.desc) + '</div><hr>';
             html += '<div class="kv"><span>状态</span><span class="' + (claimed ? 'pos' : 'dim') + '">' +
-                (claimed ? '已开拓（永久保留）' : '未开拓') + '</span></div>';
+                (claimed ? '本轮已开拓，重置后需重新开拓' : '未开拓') + '</span></div>';
             html += '<div class="kv"><span>需要科技</span><span>' + G.esc(cfg.tech || '—') + '</span></div>';
             if (!claimed) html += '<div class="kv"><span>开拓成本</span><span>' + G.priceHtml(Plots.cost(s, cfg.id)) + '</span></div>';
             html += '<hr>';
@@ -9813,7 +9839,7 @@ window.CHANGELOG_DATA = {
 </script>
 <script>
 /* ===== js/ui/tab-plots.js ===== */
-/* 领地标签页：开拓地块（永久保留） */
+/* 领地标签页：开拓地块（本轮有效） */
 (function () {
     const U = window.Utils;
     const G = window.UI;
@@ -9861,9 +9887,8 @@ window.CHANGELOG_DATA = {
                 '就可以在城墙之外开拓地块。</div>';
         }
         const claimed = Plots.claimedCount(s);
-        let html = '<div class="tab-intro">用资源开拓城墙之外的地块：每块地都要先研究对应科技，' +
-            '成本固定不涨。领地<b>不跨重置保留</b> —— 每一次重建都要重新把它们开拓一遍，' +
-            '所以这一层是「每轮中期的一段扩张」，而不是一次性的永久加成。</div>';
+        let html = '<div class="tab-intro">先研究地块对应的科技，再花材料开拓。每块地的基础价格固定。' +
+            '领地加成<b>只在本轮生效</b>，重置后需要重新开拓。</div>';
 
         html += '<div class="card-stats" style="margin-bottom:10px">';
         html += '<div class="row"><span class="k">已开拓</span><span class="v pos">' + claimed + ' / ' + PLOTS_CONFIG.length + '</span></div>';
@@ -10875,8 +10900,8 @@ window.CHANGELOG_DATA = {
                 ' 次</div></div><button class="btn tiny" data-act="restoreBackup|' + entry.time + '">恢复此备份</button></div>';
         }
         html += '<div class="section-sub">危险操作</div>';
-        html += '<div class="hint">清除本地存档会删除全部本地备份、传承强化、成就与英雄收藏，无法恢复。</div>';
-        html += '<div class="btn-row mt6"><button class="btn danger" data-act="modal|hardreset">清除存档</button></div>';
+        html += '<div class="hint">清空后，本浏览器里这份存档和本地备份都会删除。想留下进度，请先导出存档。</div>';
+        html += '<div class="btn-row mt6"><button class="btn danger" data-act="modal|hardreset">清空存档</button></div>';
         html += '</div>';
         return html;
     }
@@ -10962,27 +10987,31 @@ window.CHANGELOG_DATA = {
         return html;
     }
 
-    /* ---------------- 更新日志 ---------------- */
-    /* ---------------- 玩家群 ---------------- */
+    /* ---------------- 玩家群与统计说明 ---------------- */
     function groupSection() {
-        return '<div class="section-title">玩家群</div><div class="settings-card">' +
-            '<div class="hint">遇到 Bug、想提建议，或者只是想找人聊聊这游戏，都欢迎加群：</div>' +
-            '<div class="group-row mt6">' +
-            '<span class="group-label">QQ 群</span>' +
+        return '<div class="settings-card player-group">' +
+            '<div class="group-row"><span class="group-label">玩家 QQ 群</span>' +
             '<b class="group-no">1126911018</b>' +
-            '<button class="btn tiny" data-act="copyGroup">复制群号</button>' +
-            '</div></div>';
+            '<button class="btn tiny" data-act="copyGroup">复制群号</button></div>' +
+            '<div class="hint mt6">群里有游戏攻略和玩家分享的存档。我是《秘法余烬》的作者，会在群里答疑，也负责更新游戏。</div></div>';
     }
 
-    /* 当前版本号（取更新日志里最新的一条）。
-       页面文件会被浏览器缓存，所以这里也说明一句：比仓库里的版本旧就说明是旧缓存。 */
+    function privacySection() {
+        return '<div class="section-title">访问统计与隐私</div><div class="settings-card">' +
+            '<div class="hint">正式在线版使用 Git游戏统计访问次数和页面在前台的时长，方便我了解大家玩了多久。切到后台挂机的时间不计入这项统计。</div>' +
+            '<div class="hint mt6">Git游戏会收到游戏编号、页面地址和标题、访问来源、设备信息、语言、访客和会话标识，也会记录打开、离开和全屏切换。' +
+            '从 Git游戏进入时，链接里的账号编号也会用于统计，浏览器可保留该编号 30 天。</div>' +
+            '<div class="hint mt6">游戏不会上报存档、存档码或你输入的文字。下载的单文件版不加载访问统计。</div></div>';
+    }
+
     function versionLine() {
         const d = window.CHANGELOG_DATA;
         const v = (d && d.overview && d.overview.length) ? d.overview[0] : null;
         if (!v) return '';
         return '<div class="settings-card" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">' +
             '<span class="hint">当前版本</span><span class="cl-ver">' + G.esc(v.version) + '</span>' +
-            '<span class="hint">（' + G.esc(v.date) + '）　比仓库里的最新版本旧，就说明这个页面是旧缓存：关掉标签页重新打开即可。</span>' +
+            '<span class="hint">（' + G.esc(v.date) + '）</span>' +
+            '<button class="btn tiny" data-act="showChanges">查看更新日志</button>' +
             '</div>';
     }
 
@@ -10991,18 +11020,7 @@ window.CHANGELOG_DATA = {
         if (!d || !d.versions || !d.versions.length) {
             return '<div class="section-title">更新日志</div><div class="settings-card"><div class="hint">没有找到更新日志数据。</div></div>';
         }
-        let html = '<div class="section-title">更新日志</div><div class="settings-card">';
-        html += '<div class="hint">所有改动都按版本记录在这里，最新的排在最上面。完整文档见仓库里的 CHANGELOG.md。</div>';
-        /* 版本总览 */
-        html += '<div class="cl-overview">';
-        for (const row of d.overview) {
-            html += '<div class="cl-row">' +
-                '<span class="cl-ver">' + G.esc(row.version) + '</span>' +
-                '<span class="cl-date">' + G.esc(row.date) + '</span>' +
-                '<span class="cl-sum">' + row.summary + '</span>' +
-                '</div>';
-        }
-        html += '</div>';
+        let html = '<div class="section-title" id="change-history" tabindex="-1">更新日志</div><div class="settings-card">';
         /* 各版本明细 */
         html += '<div class="cl-box">';
         for (const v of d.versions) {
@@ -11023,13 +11041,11 @@ window.CHANGELOG_DATA = {
     }
 
     function render() {
-        let html = '<div class="tab-intro">这一页是存档、运行选项与更新日志。游戏内的说明与快捷入口都收在这里，' +
-            '顶栏右侧的 ⚙ 也会直接跳到本页。</div>';
-        html += versionLine();
+        let html = versionLine() + groupSection();
         html += saveSection();
         html += runSection();
         html += guideSection();
-        html += groupSection();
+        html += privacySection();
         html += changelogSection();
         return html;
     }
@@ -11153,8 +11169,10 @@ window.CHANGELOG_DATA = {
                 ta.style.opacity = '0';
                 document.body.appendChild(ta);
                 ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
+                let copied;
+                try { copied = document.execCommand('copy'); }
+                finally { ta.remove(); }
+                if (!copied) throw new Error('copy failed');
                 ok();
             } catch (e) {
                 G.toast('复制失败，请手动记下：' + text, 'bad');
@@ -11374,7 +11392,7 @@ window.CHANGELOG_DATA = {
                 if (arg1 === 'export') Panels.exportModal();
                 else if (arg1 === 'import') Panels.importModal();
                 else if (arg1 === 'hardreset') {
-                    G.confirmBox('清除存档', '这会彻底删除本地存档、全部备份与传承进度，无法恢复。确定吗？', () => SaveEngine.hardReset(), '清除存档');
+                    G.confirmBox('清空存档', '将删除本浏览器当前站点的《秘法余烬》进度、传承、成就、英雄、设置和所有本地备份，清空后无法撤销。已导出的存档码和其他游戏的存档不受影响。要保留进度，请先取消并导出存档。', () => SaveEngine.hardReset(), '确认清空');
                 }
                 break;
             case 'doimport': {
@@ -11404,6 +11422,14 @@ window.CHANGELOG_DATA = {
             case 'togglePlan':
                 if (s.settings.blueprint) s.settings.autoBlueprint = !s.settings.autoBlueprint;
                 break;
+            case 'showChanges': {
+                const heading = document.getElementById('change-history');
+                if (heading) {
+                    heading.focus({ preventScroll: true });
+                    heading.scrollIntoView({ block: 'start' });
+                }
+                break;
+            }
             case 'copyGroup':
                 copyText('1126911018', '已复制 QQ 群号：1126911018');
                 break;

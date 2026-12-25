@@ -127,6 +127,33 @@ test('单产物满仓时停止浪费，仍供给下游，腾出库位后复工',
     compute();
     assert.ok(s.resources.木炭.production > 0);
 });
+test('AE-002 灰烬前哨在同轮读档保留加成，重置后需重新开拓', () => {
+    reset();
+    const id = '灰烬前哨';
+    const bonus = () => s.effects.globalProd || 0;
+    function claim() {
+        tech('领地开拓');
+        s.resources.木材.amount = 400;
+        s.resources.石料.amount = 300;
+        const before = bonus();
+        assert.ok(Plots.claim(s, id).ok);
+        assert.ok(Math.abs(bonus() - before - 0.05) < 1e-8);
+        assert.match(s.eventLogs[0].text, /本轮结束/);
+    }
+    assert.match(TECHS_CONFIG.领地开拓.desc, /只在本轮生效/);
+    claim();
+    const boosted = bonus();
+    assert.ok(SaveEngine.save(s) && SaveEngine.load(s));
+    assert.ok(Plots.isClaimed(s, id));
+    assert.equal(bonus(), boosted);
+    s.resources.魔法知识.cap = 200;
+    assert.ok(Actions.prestige(s, 'relic').ok);
+    assert.equal(Plots.claimedCount(s), 0);
+    assert.equal(Plots.effects(s).length, 0);
+    Blessings.skip(s);
+    claim();
+});
+
 test('孤独的学徒和生命之泉会改变实际人手效率', () => {
     reset();
     Actions.toggleChallenge(s, '孤独的学徒');
