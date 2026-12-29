@@ -840,6 +840,42 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     .group-no { font-size: 1.15rem; }
 }
 
+/* 重建蓝图、存档预览及浮空岛回执 */
+.plan-strip, .plan-slot, .island-panel {
+    margin: 9px 0; padding: 12px; background: var(--bg-card);
+    border: 1px solid var(--border-light); border-radius: 9px;
+    overflow-wrap: anywhere; line-height: 1.6;
+}
+.plan-strip { border-left: 3px solid var(--accent); }
+.plan-slot { background: var(--bg-sunken); }
+.plan-strip .btn-row, .plan-slot .btn-row, .island-panel .btn-row { margin: 7px 0; flex-wrap: wrap; }
+.plan-strip b, .plan-slot b, .island-panel b { color: var(--text-heading); }
+.plan-strip .btn, .plan-slot .btn, .island-panel .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.plan-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; padding: 5px 0; }
+.plan-editor { margin: 10px 0; max-height: 40vh; overflow-y: auto; font-size: .83rem; }
+.plan-editor label + label { border-top: 1px solid var(--border-light); }
+.modal input[data-name], .modal input[data-goal] {
+    border: 1px solid var(--border-hover); color: var(--text);
+    background: var(--bg-input); border-radius: 5px; max-width: 100%; padding: 6px;
+}
+.modal input[data-goal] { width: 6em; }
+.save-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+    background: var(--bg-sunken); border-radius: 7px; padding: 7px;
+    margin: 9px 0; font-size: .79rem; line-height: 1.6; gap: 4px;
+    font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.save-grid b { color: var(--accent); }
+.island-quote { border-left: 2px solid var(--accent-2); padding-left: 10px; margin: 8px 0; color: var(--text-secondary); }
+.island-panel .hint { margin: 6px 0; }
+.island-panel .section-sub { margin-top: 15px; }
+.modal h2 { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    .save-grid { font-size: .75rem; }
+    .island-panel, .plan-strip, .plan-slot { padding: 8px; }
+    .backup-row, .backup-row .btn-row { flex-wrap: wrap; }
+}
+
 </style>
 </head>
 <body class="dark-theme">
@@ -2871,6 +2907,18 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
         desc: '门后没有风景。但能从那里带回来的东西，足以改写这座城市的规则。',
     });
 
+    const island = '破碎浮空岛';
+    const branches = {
+        lab: { label: '旧实验室', power: 1080, days: 20, artifact: 0.60,
+            cost: { 食物: 1500, 魔力: 800, 铁锭: 400 },
+            loot: { 秘银: [60,110], 奥术合金: [18,36], 符文: [60,140], 魔晶: [80,200] },
+            desc: '拆下冷却板和合金芯。行程多四天，能带回更多合金和秘银。' },
+        garden: { label: '空中温室', power: 720, days: 16, artifact: 0.45,
+            cost: { 食物: 900, 魔力: 750, 铁锭: 240 },
+            loot: { 秘银: [15,45], 奥术合金: [4,12], 符文: [160,300], 魔晶: [240,480], 食物: [400,680] },
+            desc: '搜集种子、符文和魔晶。出发要备齐口粮，返程最多带回 720 食物。' },
+    };
+    window.ISLAND_ROUTES = { island, branches, budget: 4800 };
     window.EXPEDITIONS_CONFIG = LIST;
 })();
 
@@ -3228,6 +3276,11 @@ window.CHANGELOG_DATA = {
     "source": "CHANGELOG.md",
     "overview": [
         {
+            "version": "0.15.0",
+            "date": "2026-12-29",
+            "summary": "三套重建蓝图、浮空岛分支与「两封回信」，导入前对照存档，防止旧页面覆盖新进度（AE-001）"
+        },
+        {
             "version": "0.13.3",
             "date": "2026-12-25",
             "summary": "正式在线版接入 Git游戏访问统计，设置页增加隐私说明，修正领地加成的有效期提示（AE-002）"
@@ -3429,6 +3482,34 @@ window.CHANGELOG_DATA = {
         }
     ],
     "versions": [
+        {
+            "version": "0.15.0",
+            "date": "2026-12-29",
+            "sections": [
+                {
+                    "title": "新增",
+                    "items": [
+                        "<b>重建蓝图<\/b>　解锁「自动研习」后可保存三套方案，支持改名、复制、减少目标和切换。传承页可安排下一轮，选择「开局再选」能先调整试炼。",
+                        "<b>浮空岛分支<\/b>　本轮成功探索破碎浮空岛后，可去旧实验室收集合金与秘银，或去空中温室带回符文和口粮。普通探索保留。自动远征可指定偏好。",
+                        "<b>两封回信<\/b>　完成过万象归墟且本轮已打开岛上分支后，可以手动接取。用不超过 4,800 食物找齐两地线索，解锁「回信人」和两段手记。两趟完成另有金色印记。"
+                    ]
+                },
+                {
+                    "title": "变更",
+                    "items": [
+                        "蓝图让手动订单先走，缺料时可查等待时间、容量、人口和前置科技。切换不拆建筑。完成后恢复原自动化，或按选择暂停本轮采购。",
+                        "远征按返程时的军力判定。新增入库和溢出记录，关页后重开可结算已到期的队伍。离线不新派队。",
+                        "兼容旧存档，原蓝图进入第一栏。存档结构升至 11，换文件或升级前建议先导出。导入或恢复前可对照进度并导出最早备份。Git游戏统计范围不变，单文件版不加载统计。"
+                    ]
+                },
+                {
+                    "title": "修复",
+                    "items": [
+                        "其他页面已保存或清档时，旧页面会停止写入。导入、恢复在最终确认时重新核对，备份失败会中止操作（AE-001）。已被覆盖且没有备份或导出码的历史存档无法补回。"
+                    ]
+                }
+            ]
+        },
         {
             "version": "0.13.3",
             "date": "2026-12-25",
@@ -4302,7 +4383,7 @@ window.CHANGELOG_DATA = {
 /* ===== js/engine/state.js ===== */
 /* 游戏状态与资源管理 */
 (function () {
-    const SAVE_VERSION = 10;
+    const SAVE_VERSION = 11;
 
     /* 全局唯一状态对象（引用始终不变，便于各模块共享） */
     const GameState = {
@@ -4368,6 +4449,12 @@ window.CHANGELOG_DATA = {
             autoExpedition: true,
             autoUpgrade: true,
             blueprint: null,
+            plans: [null, null, null],
+            planSlot: 0,
+            nextPlan: 'same',
+            stopAfterPlan: false,
+            islandAuto: '',
+            islandFallback: false,
             autoBlueprint: false,
             buyAmount: 1,
             artifactFilter: { enabled: false, tiers: [], sets: [], negative: false },
@@ -6909,7 +6996,73 @@ window.CHANGELOG_DATA = {
     let seq = 1;
     const M = () => window.HERO_MECHS || {};
 
-    function findRegion(name) { return EXPEDITIONS_CONFIG.find(r => r.name === name); }
+    const { island, branches, budget } = ISLAND_ROUTES;
+    const branch = route => Object.prototype.hasOwnProperty.call(branches, route);
+
+    function findRegion(name, route) {
+        const base = EXPEDITIONS_CONFIG.find(r => r.name === name);
+        if (!route) return base;
+        return name === island && branch(route) ? { ...base, ...branches[route], route } : null;
+    }
+    function unlocked(s) { return (s.expedition.mastery[island] || 0) > 0; }
+
+    // 路线、批次和出发资格随队保存，返程时仍按当前军力计算。
+    function migrate(s) {
+        const e = s.expedition;
+        const counter = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+        e.mastery[island] = counter(e.mastery[island]);
+        const l = e.letters || {};
+        e.letters = {
+            id: counter(l.id), active: l.active === true && counter(l.id) > 0 && s.stats.resets.ash > 0 && unlocked(s),
+            trips: counter(l.trips), spent: Math.min(budget,counter(l.spent)),
+            lab: Math.min(2,counter(l.lab)), garden: Math.min(2,counter(l.garden)),
+        };
+        s.stats.letterBest = counter(s.stats.letterBest);
+        if (!branch(s.run.route)) s.run.route = '';
+        if (!branch(s.settings.islandAuto)) s.settings.islandAuto = '';
+        s.settings.islandFallback = s.settings.islandFallback === true;
+        e.active = e.active.filter(p => p && findRegion(p.region,p.route) && Number.isFinite(p.endDay) &&
+            Number.isFinite(p.startDay) && Number.isFinite(p.duration) && p.duration > 0).slice(0,2);
+        e.active.forEach((p,i) => {
+            p.id = 'loaded' + i;
+            if (!branch(p.route) || p.batch !== e.letters.id || !e.letters.active) delete p.batch;
+        });
+        e.history = e.history.filter(h => h && h.loot && typeof h.region === 'string').slice(0,30);
+    }
+
+    function beginLetters(s) {
+        if (!unlocked(s) || !s.stats.resets.ash || s.expedition.letters?.active) return false;
+        const id = (s.expedition.letters?.id || 0) + 1;
+        s.expedition.letters = { active: true, id, spent: 0, trips: 0, lab: 0, garden: 0 };
+        return true;
+    }
+    function letterCheck(s, region) {
+        const l = s.expedition.letters, k = region?.route;
+        if (!l?.active || !branch(k) || !s.stats.resets.ash) return '请先开启「两封回信」。';
+        if (l[k] >= 2) return '这条路线的线索已找齐。';
+        if (parties(s).some(p => p.batch === l.id && p.route === k)) return '已有队伍在找这份记录。';
+        if (l.spent + region.cost.食物 > budget) return '剩余预算不够，请放弃后重新挑战。';
+        if (successChance(s,region) < Actions.AUTO_EXP_MIN_CHANCE) return '挑战队出发胜算至少要有 35%。';
+        return '';
+    }
+    function settleLetters(s, party, success, chance) {
+        const l = s.expedition.letters, k = party.route;
+        if (!l?.active || !branch(k) || l.id !== party.batch) return '';
+        const add = chance <= 0 ? 0 : Math.min(2-l[k], success ? 2 : 1);
+        l[k] += add;
+        if (l.lab === 2 && l.garden === 2) {
+            l.active = false;
+            s.stats.letterBest = Math.min(s.stats.letterBest || Infinity, l.trips);
+            return '两封回信已送达。「回信人」称号和两段手记可在远征页查看。' + (l.trips === 2 ? '金色印记已点亮。' : '');
+        }
+        const minimum = Object.keys(branches).reduce((v,key) => v + (l[key]<2 ? branches[key].cost.食物 : 0),0);
+        const msg = add ? '找到了 ' + add + ' 份线索。' : '返程时军力过低，没能带回线索。';
+        if (!parties(s).some(p => p.batch === l.id) && l.spent + minimum > budget) {
+            l.active = false;
+            return msg + '余粮预算不足，挑战结束，可重新接取。';
+        }
+        return msg;
+    }
 
     /* 在外面的远征队 */
     function parties(state) {
@@ -6952,8 +7105,12 @@ window.CHANGELOG_DATA = {
         return Utils.clamp(base * gate, 0, 0.98);
     }
 
-    function canStart(state, region) {
+    function canStart(state, region, challenge = false) {
         if (!region) return { ok: false, msg: '未知区域。' };
+        if (region.route && !unlocked(state)) return { ok: false, msg: '本轮先成功探索一次破碎浮空岛。' };
+        if (region.route && !successChance(state,region)) return { ok: false, msg: '这条路目前没有胜算，请先提高军力。' };
+        const reason = challenge && letterCheck(state,region);
+        if (reason) return { ok: false, msg: reason };
         const slots = maxParties(state);
         if (activeCount(state) >= slots) {
             return { ok: false, msg: slots > 1 ? '两支远征队都在外面，等它们回来。' : '远征队仍在外面。' };
@@ -6962,22 +7119,28 @@ window.CHANGELOG_DATA = {
         return { ok: true };
     }
 
-    function start(state, name) {
-        const region = findRegion(name);
+    function start(state, name, route = '', challenge = false) {
+        const region = findRegion(name, route);
         if (!region) return { ok: false, msg: '未知区域。' };
-        const check = canStart(state, region);
+        const check = canStart(state, region, challenge);
         if (!check.ok) return check;
         ResourcesManager.spend(region.cost);
         const dur = durationOf(state, region);
         const party = {
             id: 'ex' + (seq++),
-            region: name,
+            region: name, route,
             startDay: state.gameDays,
             endDay: state.gameDays + dur,
             duration: dur,
         };
+        if (challenge) {
+            const l = state.expedition.letters;
+            l.spent += region.cost.食物;
+            l.trips++;
+            party.batch = l.id;
+        }
         parties(state).push(party);
-        return { ok: true, msg: '远征队已出发前往「' + name + '」（预计 ' + dur + ' 日）。', party: party };
+        return { ok: true, msg: '远征队已出发前往「' + (region.label || name) + '」（预计 ' + dur + ' 日）。', party: party };
     }
 
     function progress(state, party) {
@@ -7008,8 +7171,9 @@ window.CHANGELOG_DATA = {
     function finish(state, party) {
         const list = parties(state);
         const idx = list.indexOf(party);
-        if (idx >= 0) list.splice(idx, 1);
-        const region = findRegion(party.region);
+        if (idx < 0 || state.gameDays < party.endDay) return null;
+        list.splice(idx, 1);
+        const region = findRegion(party.region,party.route);
         if (!region) return null;
 
         const noLoss = !!(M().noLoss && window.Heroes && Heroes.hasMech(state, 'noLoss'));
@@ -7038,7 +7202,17 @@ window.CHANGELOG_DATA = {
             }
         }
 
-        for (const res in loot) ResourcesManager.add({ [res]: loot[res] });
+        if (region.route === 'garden') loot.食物 = Math.min(720, loot.食物 || 0);
+        const received = {}, overflow = {};
+        for (const res in loot) {
+            const before = ResourcesManager.amount(res);
+            ResourcesManager.add({ [res]: loot[res] });
+            received[res] = Math.max(0,ResourcesManager.amount(res) - before);
+            if (loot[res] - received[res] > 1e-6) overflow[res] = loot[res] - received[res];
+        }
+        const report = settleLetters(state, party, success, chance);
+        const discovered = success && region.name === island && !clearsBefore;
+        if (report || discovered) EventEngine.addLog(state, report || '带回的旧地图上标出了两条路。下次可以去旧实验室或空中温室。');
 
         state.stats.expeditions++;
         if (!success) state.stats.expeditionsFailed++;
@@ -7048,7 +7222,7 @@ window.CHANGELOG_DATA = {
             day: state.gameDays,
             success: success,
             chance: chance,
-            loot: loot,
+            loot, received, overflow, report, route: region.route || '',
             artifact: artifact ? artifact.name : null,
         };
         state.expedition.history.unshift(record);
@@ -7066,14 +7240,14 @@ window.CHANGELOG_DATA = {
             }
         }
 
-        const name = region.name;
+        const name = region.label || region.name;
         return Object.assign(record, { regionName: name, artifactObj: artifact, heroDrop: heroDrop });
     }
 
     window.ExpeditionEngine = {
         findRegion, successChance, canStart, start, progress, remaining, finish,
         parties, activeCount, maxParties, durationOf, masteryCut, masteredClears,
-        MIN_POWER_RATIO,
+        MIN_POWER_RATIO, beginLetters, unlocked, migrate,
     };
 })();
 
@@ -7297,6 +7471,171 @@ window.CHANGELOG_DATA = {
     }
 
     window.AchievementEngine = { check };
+})();
+
+</script>
+<script>
+/* ===== js/engine/blueprints.js ===== */
+/* 三栏蓝图。设置记录跨轮偏好，run 只保存本轮的接管、等待和完工状态。 */
+(function () {
+    const unlocked = s => EffectsManager.hasSpecial(s, 'autoUpgrade');
+    const validSlot = i => Number.isInteger(i) && i >= 0 && i < 3;
+    const ordinary = price => !Object.keys(price).some(k => RESOURCES_CONFIG[k].prestige);
+    function clean(plan, i) {
+        if (!Array.isArray(plan?.techs) || !plan.buildings || typeof plan.buildings !== 'object') return null;
+        const techs = TECHS_ORDER.filter(n => plan.techs.includes(n) && ordinary(TECHS_CONFIG[n].cost));
+        const buildings = {};
+        for (const n of BUILDINGS_ORDER) {
+            const count = plan.buildings[n];
+            if (Number.isSafeInteger(count) && count > 0) buildings[n] = count;
+        }
+        if (!techs.length && !Object.keys(buildings).length) return null;
+        const label = typeof plan.name === 'string' && plan.name.trim();
+        return { name: label ? Array.from(label).slice(0, 16).join('') : '蓝图 ' + (i + 1), techs, buildings };
+    }
+
+    function migrate(s, version) {
+        const o = s.settings;
+        const slots = version >= 11 && Array.isArray(o.plans) ? o.plans : [o.blueprint];
+        o.plans = [0,1,2].map(i => clean(slots[i], i));
+        o.planSlot = version >= 11 && validSlot(o.planSlot) ? o.planSlot : 0;
+        o.blueprint = o.plans[o.planSlot];
+        o.autoBlueprint = !!o.blueprint && o.autoBlueprint === true;
+        if (!['same','manual','ask'].includes(o.nextPlan) && !(validSlot(o.nextPlan) && o.plans[o.nextPlan])) o.nextPlan = 'same';
+        o.stopAfterPlan = !!o.stopAfterPlan;
+        for (const k of ['holdPlan', 'stopBuying', 'planDone']) s.run[k] = s.run[k] === true;
+        if (!o.plans.some(Boolean)) s.run.holdPlan = false;
+    }
+
+    function select(s, i) {
+        const o = s.settings;
+        if (!unlocked(s) || !validSlot(i) || !o.plans[i]) return;
+        o.planSlot = i;
+        o.blueprint = o.plans[i];
+        o.autoBlueprint = true;
+        s.run.planDone = s.run.holdPlan = s.run.stopBuying = false;
+    }
+
+    function put(s, i, plan) {
+        if (!validSlot(i) || !unlocked(s)) return false;
+        const o = s.settings;
+        const p = clean(plan, i);
+        if (plan && !p) return false;
+        o.plans[i] = p;
+        if (!p && o.nextPlan === i) o.nextPlan = 'same';
+        if (i === o.planSlot || !o.blueprint) {
+            o.planSlot = i;
+            o.blueprint = p;
+            s.run.planDone = false;
+            if (!p) o.autoBlueprint = false;
+        }
+        if (!o.plans.some(Boolean)) s.run.holdPlan = false;
+        return true;
+    }
+
+    function capture(s, i = s.settings.planSlot) {
+        const buildings = {};
+        for (const name of BUILDINGS_ORDER) buildings[name] = s.buildings[name].count;
+        const techs = TECHS_ORDER.filter(n => s.techs[n].researched);
+        if (!unlocked(s)) return { ok: false, msg: '需要先解锁自动研习。' };
+        if (!put(s, i, { name: s.settings.plans[i]?.name, buildings, techs })) {
+            return { ok: false, msg: '先完成研究或建造，再记录蓝图。' };
+        }
+        return { ok: true, msg: '已记录到第 ' + (i + 1) + ' 栏。' };
+    }
+
+    function begin(s) {
+        const next = s.settings.nextPlan;
+        s.settings.nextPlan = 'same';
+        if (!unlocked(s)) return;
+        if (validSlot(next)) select(s, next);
+        if (next === 'ask') s.run.holdPlan = true;
+        if (next === 'manual') s.run.stopBuying = true;
+    }
+
+    const blocked = s => s.run.holdPlan || s.run.stopBuying ||
+        (unlocked(s) && Blessings.hasOffer(s) && s.settings.plans.some(Boolean));
+    const active = s => !!(s.settings.autoBlueprint && s.settings.blueprint && !s.run.planDone && unlocked(s));
+
+    function progress(s, plan) {
+        const tech = plan.techs.filter(n => s.techs[n].researched).length;
+        let have = 0, total = 0;
+        for (const [n, target] of Object.entries(plan.buildings)) {
+            have += Math.min(target, s.buildings[n].count);
+            total += target;
+        }
+        return { tech, have, total, done: have === total && tech === plan.techs.length };
+    }
+
+    // 同一个判断供界面和下单使用。只在玩家展开缺口时计算等待时间。
+    function inspect(s, details = false) {
+        const plan = s.settings.blueprint;
+        const reasons = new Map();
+        let best = null;
+        function hold(key, message) {
+            if (!details) return;
+            const entry = reasons.get(key) || { count: 0, message };
+            entry.count++;
+            reasons.set(key, entry);
+        }
+        function check(kind, name, rank) {
+            const price = QueueEngine.quote(s, kind, name);
+            if (!ordinary(price)) return hold('传承', name + '需要传承资源，请手动决定。');
+            const lacks = ResourcesManager.missing(price);
+            if (Object.keys(lacks).length) {
+                if (!details) return;
+                let days = 0;
+                for (const [k, need] of Object.entries(lacks)) {
+                    const r = s.resources[k];
+                    if (price[k] > r.cap + 1e-9) return hold('仓'+k, name + '需要' + k + ' ' + Utils.fmtNum(price[k]) +
+                        '，上限还差 ' + Math.ceil(price[k] - r.cap) + '。请先扩容。');
+                    if (r.production <= 0) return hold('缺'+k, name + '还差 ' + Math.ceil(need) + ' ' + k + '，净产量不足。请检查生产和消耗。');
+                    days = Math.max(days, need / r.production);
+                }
+                const what = Object.keys(lacks).map(k => Math.ceil(lacks[k]) + ' ' + k).join('、');
+                return hold('等'+Object.keys(lacks)[0], name + '还差 ' + what + '，保持当前产量约需 ' + Math.ceil(days / (s.speed || 1)) + ' 秒。');
+            }
+            if (!best || rank < best.rank) best = { kind, name, rank };
+        }
+        for (const n of plan.techs) {
+            if (s.techs[n].researched) continue;
+            const pre = TECHS_CONFIG[n].prereq.find(k => !s.techs[k].researched);
+            if (pre) hold('前置'+pre, n + '还需要先研究「' + pre + '」。');
+            else check('tech', n, 0);
+        }
+        const pop = s.localResources.population;
+        for (const [n,target] of Object.entries(plan.buildings)) {
+            const b = s.buildings[n], cfg = BUILDINGS_CONFIG[n];
+            if (b.count >= target) continue;
+            if (!b.unlocked) {
+                hold('前置'+cfg.tech, n + '需要先研究「' + cfg.tech + '」。');
+                continue;
+            }
+            if (cfg.pop && pop.used + cfg.pop > pop.capacity + 1e-8 && !EffectsManager.hasSpecial(s,'perfectEfficiency')) {
+                hold('人手', n + '需要 ' + cfg.pop + ' 人。请增建住房或停用闲置建筑。');
+                continue;
+            }
+            const rank = n === '拾荒棚' && !b.count ? -2 :
+                (cfg.providesLocal.population && pop.capacity - pop.used < 1 ? -1 : 1 + b.count / target);
+            check('building', n, rank);
+        }
+        return { best, reasons: [...reasons.values()].sort((a,b) => b.count - a.count) };
+    }
+
+    function step(s) {
+        if (!active(s) || s.paused || blocked(s) || s.queue.items.length || Blessings.hasOffer(s)) return;
+        const {best} = inspect(s);
+        if (best) return QueueEngine.enqueue(s, best.kind, best.name, 1, { queueIfUnaffordable: false });
+        if (!progress(s, s.settings.blueprint).done) return;
+        s.run.planDone = true;
+        s.run.stopBuying = s.settings.stopAfterPlan;
+        const msg = '蓝图「' + s.settings.blueprint.name + '」已完成。' +
+            (s.run.stopBuying ? '本轮自动采购已暂停。' : '自动建造和升级已按原设置运行。');
+        EventEngine.addLog(s,msg);
+        if (window.UI) UI.toast(msg,'gold');
+    }
+
+    window.Blueprints = { migrate, capture, select, put, begin, unlocked, blocked, active, progress, inspect, step };
 })();
 
 </script>
@@ -7580,6 +7919,7 @@ window.CHANGELOG_DATA = {
         EventEngine.addLog(state, '🕯️ ' + (opts.label || '重置') + '完成，文明在废墟上重新开始。');
         /* 轮回祝福：上一轮的祝福随重置消失，这里抽出本轮的三选一候选（界面会弹浮窗） */
         if (window.Blessings) Blessings.beginRun(state);
+        Blueprints.begin(state);
         return true;
     }
 
@@ -7639,53 +7979,13 @@ window.CHANGELOG_DATA = {
     }
 
     /* 蓝图只记录已经完成的普通科技与建筑数量。不会替玩家消耗传承货币。 */
-    function captureBlueprint(state) {
-        if (!EffectsManager.hasSpecial(state, 'autoUpgrade')) return { ok: false, msg: '需要先解锁自动研习。' };
-        const techs = TECHS_ORDER.filter(n => state.techs[n].researched &&
-            !Object.keys(TECHS_CONFIG[n].cost).some(k => RESOURCES_CONFIG[k].prestige));
-        const buildings = {};
-        for (const n of BUILDINGS_ORDER) {
-            if (state.buildings[n].count) buildings[n] = state.buildings[n].count;
-        }
-        if (!techs.length && !Object.keys(buildings).length) return { ok: false, msg: '先完成研究或建造，再记录蓝图。' };
-        state.settings.blueprint = { techs, buildings };
-        return { ok: true, msg: '已记录本轮蓝图。可在设置中开启自动重建。' };
-    }
-
-    function blueprintActive(state) {
-        return state.settings.autoBlueprint && state.settings.blueprint && EffectsManager.hasSpecial(state, 'autoUpgrade');
-    }
-
-    function blueprintStep(state) {
-        // 手动订单、试炼选择和轮回祝福优先。每次最多执行一笔，不产生等待订单。
-        if (!blueprintActive(state) || state.queue.items.length || Blessings.hasOffer(state)) return;
-        const plan = state.settings.blueprint;
-        for (const name of plan.techs) {
-            if (state.techs[name].researched || !ProductionEngine.techAvailable(state, name)) continue;
-            const price = QueueEngine.quote(state, 'tech', name);
-            if (Object.keys(price).some(k => RESOURCES_CONFIG[k].prestige)) continue;
-            if (ResourcesManager.canAfford(price)) return QueueEngine.enqueue(state, 'tech', name, 1, { queueIfUnaffordable: false });
-        }
-        // 先补上基础生产和住房，再轮流补齐各类建筑。
-        const pop = state.localResources.population;
-        let best = null, score = Infinity;
-        for (const name of BUILDINGS_ORDER) {
-            const b = state.buildings[name], target = plan.buildings[name] || 0;
-            if (!b.unlocked || b.count >= target) continue;
-            const cfg = BUILDINGS_CONFIG[name];
-            if (cfg.pop && pop.used >= pop.capacity && !EffectsManager.hasSpecial(state, 'perfectEfficiency')) continue;
-            const price = ProductionEngine.buildingPrice(state, name);
-            if (!ResourcesManager.canAfford(price)) continue;
-            const priority = name === '拾荒棚' && !b.count ? -2 :
-                (cfg.providesLocal.population && pop.used >= pop.capacity ? -1 : b.count / target);
-            if (priority < score) { best = name; score = priority; }
-        }
-        if (best) return QueueEngine.enqueue(state, 'building', best, 1, { queueIfUnaffordable: false });
-    }
+    const captureBlueprint = Blueprints.capture;
+    const blueprintActive = Blueprints.active;
 
     /* ---------------- 自动化 ---------------- */
     function autoBuildStep(state) {
-        if (blueprintActive(state)) return blueprintStep(state);
+        if (Blueprints.blocked(state)) return;
+        if (blueprintActive(state)) return Blueprints.step(state);
         if (!state.settings.autoBuild) return null;
         if (!EffectsManager.hasSpecial(state, 'autoBuild')) return null;
         if (QueueEngine.isFull(state)) return null;                       // 队列满了就先等
@@ -7720,7 +8020,7 @@ window.CHANGELOG_DATA = {
 
     /* 自动买升级：和自动建造共用建造队列，买得起才会下单 */
     function autoUpgradeStep(state) {
-        if (blueprintActive(state) || !state.settings.autoUpgrade) return null;
+        if (Blueprints.blocked(state) || blueprintActive(state) || !state.settings.autoUpgrade) return null;
         if (!EffectsManager.hasSpecial(state, 'autoUpgrade')) return null;
         if (QueueEngine.isFull(state)) return null;
         let best = null, bestPrice = null;
@@ -7747,6 +8047,18 @@ window.CHANGELOG_DATA = {
         if (!EffectsManager.hasSpecial(state, 'autoExpedition')) return null;
         if (ExpeditionEngine.activeCount(state) >= ExpeditionEngine.maxParties(state)) return null;
 
+        const route = state.settings.islandAuto;
+        if (route) {
+            const island = ISLAND_ROUTES.island;
+            const destination = ExpeditionEngine.findRegion(island, route);
+            if (ExpeditionEngine.canStart(state,destination).ok && ExpeditionEngine.successChance(state,destination) >= AUTO_EXP_MIN_CHANCE) {
+                return startExpedition(state, island, route);
+            }
+            const normal = ExpeditionEngine.findRegion(island);
+            if (state.settings.islandFallback && ExpeditionEngine.canStart(state,normal).ok &&
+                ExpeditionEngine.successChance(state,normal) >= AUTO_EXP_MIN_CHANCE) return startExpedition(state,island);
+            return null;
+        }
         const order = [];
         const last = state.expedition.history[0];
         if (last && ExpeditionEngine.findRegion(last.region)) order.push(last.region);
@@ -7766,8 +8078,8 @@ window.CHANGELOG_DATA = {
         return null;
     }
 
-    function startExpedition(state, name) {
-        const res = ExpeditionEngine.start(state, name);
+    function startExpedition(state, name, route, challenge) {
+        const res = ExpeditionEngine.start(state, name, route, challenge);
         if (res.ok) ProductionEngine.computeProductionAndCaps(state);
         return res;
     }
@@ -7820,10 +8132,41 @@ window.CHANGELOG_DATA = {
         return JSON.stringify(data);
     }
 
+    // 页面间的异步写入串行执行。卸载时仍要同步保存，因此所有写入还会检查原文和短期占用标记。
+    const BUSY = SAVE_KEY + '-writing';
+    const conflict = () => ({ ok: false, conflict: true, msg: '其他页面已保存或正在写入，本次没有覆盖。请先导出想保留的进度。' });
+    async function exclusive(fn) {
+        if (!window.navigator?.locks) return fn();
+        try { return await navigator.locks.request(SAVE_KEY, fn); }
+        catch { return { ok: false, msg: '浏览器未能锁定存档，已停止操作。请先导出进度。' }; }
+    }
+
+    function guarded(fn) {
+        let owned;
+        try {
+            if (clearing || hasConflict()) return conflict();
+            const busy = localStorage.getItem(BUSY);
+            if (busy && Number(busy.split('/')[0]) > Date.now()) return conflict();
+            owned = (Date.now() + 15000) + '/' + (window.crypto?.randomUUID?.() || Math.random());
+            localStorage.setItem(BUSY, owned);
+            const current = () => localStorage.getItem(BUSY) === owned && !hasConflict();
+            return current() ? fn(current) : conflict();
+        } catch {
+            return { ok: false, msg: '本机无法写入存档，请检查浏览器存储空间或导出当前进度。' };
+        } finally {
+            try { if (owned && localStorage.getItem(BUSY) === owned) localStorage.removeItem(BUSY); }
+            catch { /* 标记会过期 */ }
+        }
+    }
+
     function save(state) {
-        if (clearing) return false;
+        return guarded(current => ({ ok: writeMain(state, current) })).ok;
+    }
+
+    function writeMain(state, current) {
         try {
             const raw = serialize(state);
+            if (!current()) return false;
             localStorage.setItem(SAVE_KEY, raw);
             knownSave = raw;
             state.lastSave = state.lastTick = Date.now();
@@ -7836,7 +8179,7 @@ window.CHANGELOG_DATA = {
 
     function hasConflict() {
         try { return localStorage.getItem(SAVE_KEY) !== knownSave; }
-        catch (e) { return false; }
+        catch (e) { return true; }
     }
 
     function autosave(state) {
@@ -8161,18 +8504,8 @@ window.CHANGELOG_DATA = {
         state.eventLogs = state.eventLogs.filter(line => line && typeof line.text === 'string').slice(0, 60);
         state.stats.peakStars = Math.max(nonNegative(state.stats.peakStars, 0), state.resources['星辉'].amount);
         state.run.ritualPaid = state.techs['永寂仪式'].researched ? Math.min(120, wholeNonNegative(state.run.ritualPaid, 0)) : 0;
-        const plan = state.settings.blueprint;
-        if (plan && Array.isArray(plan.techs)) {
-            const techs = TECHS_ORDER.filter(n => plan.techs.includes(n) &&
-                !Object.keys(TECHS_CONFIG[n].cost).some(k => RESOURCES_CONFIG[k].prestige));
-            const buildings = {};
-            for (const name of BUILDINGS_ORDER) {
-                const count = wholeNonNegative(plan.buildings?.[name], 0);
-                if (count) buildings[name] = count;
-            }
-            state.settings.blueprint = { techs, buildings };
-        } else state.settings.blueprint = null;
-        state.settings.autoBlueprint = !!state.settings.blueprint && state.settings.autoBlueprint === true;
+        Blueprints.migrate(state, data.version);
+        ExpeditionEngine.migrate(state);
         if (state.pendingEvent === undefined) state.pendingEvent = null;
         if (window.Heroes && Heroes.sanitizeActive) {
             Heroes.sanitizeActive(state, needsRosterMigration);
@@ -8183,10 +8516,10 @@ window.CHANGELOG_DATA = {
 
     function load(state) {
         const found = readRaw();
-        if (!found) return false;
+        if (!found) { knownSave = null; return false; }
         try {
             const data = JSON.parse(found.raw);
-            if (!data || typeof data !== 'object') return false;
+            if (!data || typeof data !== 'object' || data.version > SAVE_VERSION) return false;
             const savedAt = finiteNumber(data.lastSave, 0) || finiteNumber(data.lastTick, 0);
             const seconds = savedAt > 0 ? Math.max(0, (Date.now() - savedAt) / 1000) : 0;
             applyData(state, data);
@@ -8196,7 +8529,7 @@ window.CHANGELOG_DATA = {
             if (seconds >= 60 && !state.paused) applyOffline(state, seconds);
             // 打开另一份游戏时，让原来挂在后台的页面识别出进度已由新页面接管。
             if (found.key === SAVE_KEY && (state.offlineReport || (window.document && !document.hidden))) {
-                autosave(state);
+                exclusive(() => autosave(state));
             }
             state.lastTick = Date.now();
             if (found.key !== SAVE_KEY && save(state)) {
@@ -8228,6 +8561,9 @@ window.CHANGELOG_DATA = {
             QueueEngine.tick(state);
             const speed = state.speed || 1;
             let step = Math.min(left, Math.max(1, capped / 600));
+            for (const party of state.expedition.active) {
+                if (party.endDay > state.gameDays) step = Math.min(step,(party.endDay - state.gameDays) / speed);
+            }
             for (const item of state.queue.items) {
                 const eta = QueueEngine.eta(state, item);
                 if (eta > 0) step = Math.min(step, eta / factor);
@@ -8247,6 +8583,7 @@ window.CHANGELOG_DATA = {
             ProductionEngine.computeProductionAndCaps(state, days * factor);
             ProductionEngine.accrue(state, days * factor);
             state.gameDays += days;
+            if (state.expedition.active.length) GameLoop.settleParties(true);
             EventEngine.tickEffects(state, days);
             left -= step;
         }
@@ -8288,7 +8625,7 @@ window.CHANGELOG_DATA = {
         catch (e) { return []; }
     }
 
-    function importSave(state, text, restoring) {
+    function decode(text) {
         text = (text || '').trim();
         if (!text) return { ok: false, msg: '存档内容为空。' };
         let data;
@@ -8302,9 +8639,45 @@ window.CHANGELOG_DATA = {
             if (data.version > SAVE_VERSION) return { ok: false, msg: '这是更新版本的存档，请先更新游戏。' };
         } catch (e) { return { ok: false, msg: '无法识别存档，请检查是否复制完整。' }; }
 
+        return { ok: true, data };
+    }
+
+    function summary(data) {
+        const num = n => Number.isFinite(n) ? String(n) : '未记录';
+        const resets = data.stats?.resets;
+        return [
+            getCurrentEra(data).name,
+            resets ? num(['relic', 'star', 'core', 'ash'].reduce((n, k) => n + (resets[k] ?? 0), 0)) : '未记录',
+            num(BUILDINGS_ORDER.reduce((n, k) => n + (data.buildings[k]?.count ?? 0), 0)),
+            typeof data.settings?.autoBlueprint === 'boolean' ? (data.settings.autoBlueprint ? '开启' : '关闭') : '未记录',
+        ];
+    }
+
+    function backupText(time) {
+        try {
+            const item = readHistory().find(x => x.time === time);
+            if (!item) return '';
+            return typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(item.raw))) : item.raw;
+        } catch { return ''; }
+    }
+
+    function preview(state, text) {
+        const parsed = decode(text);
+        if (!parsed.ok) return parsed;
+        try { return { ok: true, before: summary(state), after: summary(parsed.data), history: backups() }; }
+        catch { return { ok: false, msg: '存档信息不全，请检查存档码。' }; }
+    }
+
+    function importSave(state, text, restoring) {
+        const parsed = decode(text);
+        if (!parsed.ok) return parsed;
+        return guarded(current => replaceSave(state, parsed.data, restoring, current));
+    }
+
+    function replaceSave(state, data, restoring, current) {
         // initState 会重新分配各子对象，保留原引用以便失败时完整回滚。
         const previous = { ...state };
-        let oldHistory, wroteHistory = false;
+        let oldHistory, written;
         try {
             const previousHistory = readHistory();
             const time = Math.max(Date.now(), (previousHistory[0]?.time || 0) + 1);
@@ -8319,18 +8692,20 @@ window.CHANGELOG_DATA = {
             applyData(state, data);
             state.lastTick = Date.now();
             state.offlineReport = null;
-            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-            wroteHistory = true;
-            if (!save(state)) throw new Error('保存失败');
+            if (!current()) throw new Error('存档已更改');
+            written = JSON.stringify(history);
+            localStorage.setItem(HISTORY_KEY, written);
+            if (!writeMain(state, current)) throw new Error('保存失败');
             return { ok: true, msg: (restoring ? '恢复成功。' : '导入成功。') + '原进度已保存在设置的本地备份中。' };
         } catch (e) {
             Object.assign(state, previous);
-            if (wroteHistory) {
-                try {
+            try {
+                if (written && current() && localStorage.getItem(HISTORY_KEY) === written) {
                     if (oldHistory === null) localStorage.removeItem(HISTORY_KEY);
                     else localStorage.setItem(HISTORY_KEY, oldHistory);
-                } catch (ignored) { /* 主存档未写入 */ }
-            }
+                }
+            } catch (ignored) { /* 主存档未写入 */ }
+            if (hasConflict()) return conflict();
             return { ok: false, msg: '操作已取消，原进度保留。请检查存档内容和浏览器存储空间。' };
         }
     }
@@ -8344,6 +8719,16 @@ window.CHANGELOG_DATA = {
     }
 
     function hardReset() {
+        // 容量不足时也能主动清空，不能依赖先写入一个新键。
+        if (clearing || hasConflict()) return conflict();
+        try {
+            const busy = localStorage.getItem(BUSY);
+            if (busy && Number(busy.split('/')[0]) > Date.now()) return conflict();
+        } catch { return conflict(); }
+        return clearStorage();
+    }
+
+    function clearStorage() {
         try {
             clearing = true;
             localStorage.removeItem(HISTORY_KEY);
@@ -8355,9 +8740,10 @@ window.CHANGELOG_DATA = {
             return;
         }
         location.reload();
+        return { ok: true };
     }
 
-    window.SaveEngine = { save, autosave, hasConflict, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
+    window.SaveEngine = { exclusive, preview, backupText, save, autosave, hasConflict, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
 })();
 
 </script>
@@ -8405,6 +8791,12 @@ window.CHANGELOG_DATA = {
         /* 建造队列结算 */
         if (window.QueueEngine) QueueEngine.tick(state);
 
+        settleParties();
+        EventEngine.tick(state, gdt);
+    }
+
+    function settleParties(offline = false) {
+        const announce = !offline && !catchingUp && !window.document?.hidden && window.UI && UI.toast;
         /* 远征结算：可能同时有多支队伍到点（「门后的低语」解锁第二支） */
         if (Array.isArray(state.expedition.active) && state.expedition.active.length) {
             for (const party of state.expedition.active.slice()) {
@@ -8414,30 +8806,28 @@ window.CHANGELOG_DATA = {
                 const lootText = Object.keys(result.loot).map(k => Utils.fmtNum(result.loot[k]) + ' ' + k).join('、');
                 EventEngine.addLog(state, (result.success ? '⚔️ 远征「' + result.regionName + '」成功' : '🏳️ 远征「' + result.regionName + '」失败') +
                     '，带回：' + (lootText || '几乎没有东西'));
-                if (window.UI && UI.toast) UI.toast((result.success ? '⚔️ 远征成功：' : '🏳️ 远征受挫：') + result.regionName, result.success ? 'gold' : 'bad');
+                if (announce) UI.toast((result.success ? '⚔️ 远征成功：' : '🏳️ 远征受挫：') + result.regionName, result.success ? 'gold' : 'bad');
                 if (result.artifactObj) {
                     const got = Artifacts.addToInventory(state, result.artifactObj);
                     if (got && got.skipped === 'full') {
                         EventEngine.addLog(state, '🈵 秘宝库存已满，未能带回「' + got.name + '」；先丢弃一件再来。');
-                        if (window.UI && UI.toast) UI.toast('🈵 秘宝库存已满：' + got.name, 'bad');
+                        if (announce) UI.toast('🈵 秘宝库存已满：' + got.name, 'bad');
                     } else if (got && got.filtered) {
                         EventEngine.addLog(state, '🗑️ 自动丢弃秘宝「' + got.name + '」（命中过滤规则）。');
-                        if (window.UI && UI.toast) UI.toast('🗑️ 已按过滤丢弃秘宝：' + got.name);
+                        if (announce) UI.toast('🗑️ 已按过滤丢弃秘宝：' + got.name);
                     } else {
                         EventEngine.addLog(state, '💠 发现秘宝「' + result.artifactObj.name + '」！');
-                        if (window.UI && UI.toast) UI.toast('💠 发现秘宝：' + result.artifactObj.name, 'gold');
+                        if (announce) UI.toast('💠 发现秘宝：' + result.artifactObj.name, 'gold');
                     }
                 }
                 if (result.heroDrop) {
                     EventEngine.addLog(state, '🧭 在「' + result.regionName + '」里结识了「' + result.heroDrop.hero.name + '」' +
                         (result.heroDrop.isNew ? '，它加入了你的英雄殿堂！' : '，重复的它化作了 ' + Utils.fmtNum(result.heroDrop.relic) + ' 枚奥术遗物。'));
-                    if (window.UI && UI.toast) UI.toast('🧭 遗迹英雄：' + result.heroDrop.hero.name, 'gold');
+                    if (announce) UI.toast('🧭 遗迹英雄：' + result.heroDrop.hero.name, 'gold');
                 }
                 ProductionEngine.computeProductionAndCaps(state);
             }
         }
-
-        EventEngine.tick(state, gdt);
     }
 
     function checkProgress() {
@@ -8457,6 +8847,7 @@ window.CHANGELOG_DATA = {
     function simulate(seconds) {
         // 常规帧、后台定时器和恢复后的补算共用在线规则。长时间冻结时放大步长，
         // 限制单次计算量，仍计入全部时间，每步最多检查一次自动操作。
+        const before = state.stats.expeditions;
         const maxSteps = 1500;
         const maxStep = Math.max(0.1, seconds / 1200);
         let left = seconds;
@@ -8486,6 +8877,8 @@ window.CHANGELOG_DATA = {
                 safeCall('automation', automate);
             }
         }
+        const returns = state.stats.expeditions - before;
+        if (catchingUp && returns > 0) EventEngine.addLog(state, '离开期间共 ' + returns + ' 支队伍回城。入库和溢出请看远征记录。');
     }
 
     // 只由这一个时钟消费时间。即使切页、定时器和动画帧紧挨着触发也不会重复发放。
@@ -8502,7 +8895,8 @@ window.CHANGELOG_DATA = {
         }
         if (checkpoint || autosaveAcc >= 25) {
             autosaveAcc = 0;
-            SaveEngine.autosave(state);
+            if (checkpoint) SaveEngine.autosave(state);
+            else SaveEngine.exclusive(() => SaveEngine.autosave(state));
         }
         renderAcc += elapsed;
         if (!document.hidden && (redraw || renderAcc >= 0.1)) {
@@ -8543,7 +8937,7 @@ window.CHANGELOG_DATA = {
     }
 
     window.GameLoop = {
-        start, advance, sync,
+        start, advance, sync, settleParties,
         get running() { return running; },
         get catchingUp() { return catchingUp; },
     };
@@ -9578,7 +9972,7 @@ window.CHANGELOG_DATA = {
         /* 签名带上队伍 id：增减队伍都会重建，避免复用已被顶替的节点 */
         const idlePower = parties.length ? '' : U.fmtNum(s.localResources.power.amount *
             (1 + EffectsManager.additive(s, 'expeditionPower')));
-        const sig = parties.map(p => p.id + ':' + p.region).join(',') + '|' + slots + '|' + idlePower;
+        const sig = parties.map(p => p.id + ':' + p.region + ':' + p.route + ':' + p.batch).join(',') + '|' + slots + '|' + idlePower;
         if (box.__sig !== sig) {
             box.__sig = sig;
             for (const k in expRefs) delete expRefs[k];
@@ -9589,7 +9983,7 @@ window.CHANGELOG_DATA = {
             let html = '<div class="panel-title">远征中<span class="right">' + parties.length + ' / ' + slots + ' 支</span></div>';
             for (const p of parties) {
                 html += '<div class="exp-party">';
-                html += '<div class="mini"><span>' + G.esc(p.region) + '</span><span data-exp-eta="' + G.esc(p.id) + '"></span></div>';
+                html += '<div class="mini"><span>' + G.esc(ExpeditionEngine.findRegion(p.region,p.route).label || p.region) + (p.batch ? ' · 委托' : '') + '</span><span data-exp-eta="' + G.esc(p.id) + '"></span></div>';
                 html += G.bar(0, '').replace('class="bar "', 'class="bar" data-exp-bar="' + G.esc(p.id) + '"');
                 html += '<div class="hint" data-exp-remain="' + G.esc(p.id) + '"></div>';
                 html += '</div>';
@@ -9607,7 +10001,7 @@ window.CHANGELOG_DATA = {
         for (const p of parties) {
             const ref = expRefs[p.id];
             if (!ref) continue;
-            const region = ExpeditionEngine.findRegion(p.region);
+            const region = ExpeditionEngine.findRegion(p.region,p.route);
             const pr = ExpeditionEngine.progress(s, p);
             const chance = ExpeditionEngine.successChance(s, region);
             if (ref.bar && ref.bar.firstElementChild) {
@@ -9653,8 +10047,8 @@ window.CHANGELOG_DATA = {
     }
 
     /* ---------------- 弹窗 ---------------- */
-    function exportModal() {
-        const data = SaveEngine.exportSave(GameState);
+    function exportModal(code) {
+        const data = code || SaveEngine.exportSave(GameState);
         const html = '<h2>导出存档</h2><p>复制下面的文本并妥善保存。随时可以在「导入存档」中粘贴回来。</p>' +
             '<textarea readonly>' + G.esc(data) + '</textarea>' +
             '<div class="modal-actions"><button class="btn" data-act="closemodal">关闭</button></div>';
@@ -9667,7 +10061,7 @@ window.CHANGELOG_DATA = {
         const html = '<h2>导入存档</h2><p>粘贴先前导出的文本。确认后会先备份当前进度，再导入新存档。</p>' +
             '<textarea placeholder="在此粘贴存档文本…"></textarea>' +
             '<div class="modal-actions"><button class="btn" data-act="closemodal">取消</button>' +
-            '<button class="btn primary" data-act="doimport">下一步</button></div>';
+            '<button class="btn primary" data-act="doimport">查看存档</button></div>';
         G.openModal(html);
     }
 
@@ -9806,7 +10200,7 @@ window.CHANGELOG_DATA = {
             counts[cfg.type] = (counts[cfg.type] || 0) + 1;
         }
 
-        let html = '<div class="btn-row" style="margin-bottom:8px">';
+        let html = Planning.banner(s) + '<div class="btn-row" style="margin-bottom:8px">';
         html += '<button class="btn tiny' + (filters.type === '全部' ? ' active' : '') + '" data-act="filter|全部">全部</button>';
         for (const t of TYPES) {
             if (!counts[t]) continue;
@@ -10302,6 +10696,7 @@ window.CHANGELOG_DATA = {
         let html = '<div class="tab-intro">重置会清空这一轮的所有建设，但把进度压缩成 <b>传承资源</b>：' +
             '奥术遗物、星辉、原初之核与归墟之烬。用它们购买永久强化，下一轮会快得多。</div>';
 
+        html += (s.run.holdPlan ? Planning.banner(s) : '') + Planning.next(s);
         html += '<div class="section-title">重置方式</div>';
         html += resetCard('relic') + resetCard('star') + resetCard('core') + resetCard('ash');
 
@@ -10486,11 +10881,81 @@ window.CHANGELOG_DATA = {
         return html;
     }
 
+    const { island, branches, budget } = ISLAND_ROUTES;
+    const E = ExpeditionEngine;
+    const routeLabel = k => branches[k]?.label || '普通探索';
+    const button = (action,title,style = '',disabled = false) =>
+        '<button class="btn tiny ' + style + '" data-act="' + action + '"' + (disabled ? ' disabled' : '') + '>' + G.esc(title) + '</button>';
+    function letters(s,region) {
+        const l = s.expedition.letters;
+        let html = '<div class="section-sub">两封回信' + (s.stats.letterBest ?
+            '<span class="tag">回信人 · 最佳 ' + s.stats.letterBest + ' 趟' + (s.stats.letterBest === 2 ? ' ✦ 金色印记' : '') + '</span>' : '') + '</div>';
+        if (s.stats.letterBest) html += button('letters|read','翻开两封手记');
+        if (!s.stats.resets.ash) return html + '<div class="hint">完成一次万象归墟后，可以接取这份委托。</div>';
+        if (!E.unlocked(s)) return html + '<div class="hint">本轮先成功探索破碎浮空岛，找到旧地图。</div>';
+        html += '<div class="hint">停工名册还缺两页。分别去实验室和温室，各找回 2 份线索。成功得 2 份，失败得 1 份，回城胜算降到零则没有线索。' +
+            '只计委托队，出发胜算至少 35%。最多花 4,800 食物，返粮不退预算。完成可得称号和两段手记，两趟完成再留金色印记。</div>';
+        if (!l?.active) return html + button('letters|begin','接取委托','primary');
+        const check = E.canStart(s,region,true);
+        html += '<div class="plan-line"><b>已用口粮 ' + l.spent + ' / ' + budget + '</b><span>实验室 ' + l.lab + '/2　温室 ' + l.garden + '/2</span></div>' +
+            '<div class="btn-row">' + (region.route ? button('quest|'+region.route,'委托队去'+region.label,'primary',!check.ok) : '') +
+            button('letters|giveup','放弃委托') + '</div>';
+        if (!region.route || !check.ok) html += '<div class="hint">' + (region.route ? G.esc(check.msg) : '请先选旧实验室或空中温室，再派委托队。') + '</div>';
+        return html;
+    }
+    function islandPanel(s) {
+        const o = s.settings, route = E.unlocked(s) ? s.run.route || '' : '';
+        const region = E.findRegion(island,route);
+        const auto = EffectsManager.hasSpecial(s,'autoExpedition') && o.autoExpedition;
+        if (!E.unlocked(s) && !o.islandAuto && !s.stats.letterBest) return '';
+        let html = '<div class="section-title">破碎浮空岛</div><div class="settings-card island-panel">';
+        if (E.unlocked(s)) {
+            const check = E.canStart(s,region);
+            const chance = E.successChance(s,region);
+            html += '<div class="btn-row">' + ['', 'lab','garden'].map(k => button('route|'+k,routeLabel(k),route===k?'primary':'')).join('') +
+                '</div><div class="hint">' + G.esc(region.desc) + '</div>';
+            const speaker = Heroes.expeditionHeroFor(route === 'lab' ? island : '幽影沼泽');
+            if (route && speaker && Heroes.hasHero(s,speaker.id)) html += '<div class="island-quote">' + (route==='lab' ?
+                '浮空技师　“铜管别拆，值钱的是底下那块冷却板。给我两把扳手，我把合金芯整块带回来。”' :
+                '沼泽引路人　“上面那层叶子发黑了，别碰。底下的种子还干着，腾两个粮袋，回程能省几顿。”') + '</div>';
+            html += '<div class="plan-line"><b>预计成功 ' + U.fmtPct(chance) + ' · ' + E.durationOf(s,region) +
+                ' 日</b><span>建议军力 ' + region.power + ' · 成功后基础秘宝率 ' + U.fmtPct(region.artifact) + '</span></div>' +
+                '<div class="price">出发消耗　' + G.costHtml(region.cost) + '</div>' +
+                '<div class="save-grid"><b>材料</b><b>成功带回</b><b>仓库余量</b>';
+            for (const [k,[low,high]] of Object.entries(region.loot)) {
+                const mult = 1 + EffectsManager.additive(s,'expeditionReward');
+                const cap = k === '食物' ? 720 : Infinity;
+                const room = Math.max(0,s.resources[k].cap - Math.max(0,s.resources[k].amount - (region.cost[k] || 0)));
+                html += '<span>' + k + '</span><span>' + U.fmtNum(Math.min(cap,low*mult)) + '–' + U.fmtNum(Math.min(cap,high*mult)) +
+                    '</span><span class="' + (room < Math.min(cap,high*mult) ? 'neg' : '') + '">' + U.fmtNum(room) + '</span>';
+            }
+            html += '</div><div class="hint">按当前加成及扣费后仓位估算。返程按当时军力和仓位结算，超出部分会遗失。' +
+                (Heroes.hasMech(s,'noLoss') ? '有引路人，失败也能带回全额材料。' : '失败带回四分之一材料。') + '</div>';
+            if (!check.ok) html += '<div class="hint neg">' + G.esc(check.msg) + (check.lack ? ' 还差 ' +
+                Object.entries(check.lack).map(([k,v])=>Math.ceil(v)+' '+k).join('、') : '') + '</div>';
+            if (!chance && !route) html += '<div class="hint neg">当前军力下必定失败。</div>';
+            html += button('exp|'+island+'|'+route,'派普通队 · '+routeLabel(route),'',!check.ok);
+        }
+        if (auto || o.islandAuto) {
+            html += '<div class="section-sub">自动远征偏好</div><div class="btn-row">' +
+                button('autoIsland|','沿用原选图',o.islandAuto?'':'active') + Object.keys(branches).map(k=>
+                button('autoIsland|'+k,'优先'+routeLabel(k),o.islandAuto===k?'active':'')).join('') + '</div>';
+            if (o.islandAuto) {
+                const goal = E.findRegion(island,o.islandAuto), c = E.canStart(s,goal);
+                const wait = !auto ? '自动远征已关闭或未解锁。' : !c.ok ? c.msg :
+                    E.successChance(s,goal) < Actions.AUTO_EXP_MIN_CHANCE ? '胜算低于 35%，等待军力提升。' : '达到出发条件。';
+                html += button('fallback',o.islandFallback ? '无法出发时改走普通路线 ✓' : '无法出发时等待') +
+                    '<div class="hint">' + G.esc(wait) + ' 自动队不计入委托。</div>';
+            }
+        }
+        return html + letters(s,region) + '</div>';
+    }
+
     function renderExpedition() {
         const s = GameState;
         const power = s.localResources.power.amount * (1 + EffectsManager.additive(s, 'expeditionPower'));
         let html = '<div class="tab-intro">派遣远征队探索大崩坏留下的遗迹：消耗物资、耗时若干游戏日，' +
-            '按 <b>军力</b> 判定成败。成功可以带回稀有材料、奥术遗物，以及带随机词条的 <b>秘宝</b>。</div>';
+            '按<b>返程时的军力</b>判定成败。本轮首次成功探索破碎浮空岛后可选两条支路。成功可以带回稀有材料、奥术遗物，以及带随机词条的 <b>秘宝</b>。</div>';
         html += '<div class="card-stats" style="margin-bottom:10px">';
         html += '<div class="row"><span class="k">当前军力</span><span class="v pos">' + U.fmtInt(power) + '</span></div>';
         html += '<div class="row"><span class="k">已完成远征</span><span class="v">' + s.stats.expeditions + ' 次（失败 ' + s.stats.expeditionsFailed + '）</span></div>';
@@ -10510,7 +10975,7 @@ window.CHANGELOG_DATA = {
             if (second) extra += '<div class="hint">从「' + G.esc(second.drop) + '」带回「' + G.esc(second.name) + '」可解锁第二支远征队。</div>';
         }
         extra += '</div>';
-        html += extra;
+        html += extra + islandPanel(s);
 
         /* 秘宝 */
         html += '<div class="section-title">秘宝</div>';
@@ -10564,15 +11029,18 @@ window.CHANGELOG_DATA = {
         /* 区域 */
         html += '<div class="section-title">可探索区域</div>';
         const visible = EXPEDITIONS_CONFIG.filter(r => s.stats.expeditions > 0 || r.tier <= 3 || power >= r.power * 0.3);
-        html += '<div class="card-grid wide">' + visible.map(regionCard).join('') + '</div>';
+        html += '<div class="card-grid wide">' + visible.filter(r=>r.name !== island || !E.unlocked(s)).map(regionCard).join('') + '</div>';
 
         /* 日志 */
         if (s.expedition.history.length) {
             html += '<div class="section-title">远征记录</div><div class="log-list" style="max-height:220px">';
             for (const h of s.expedition.history.slice(0, 12)) {
-                const loot = Object.keys(h.loot).map(k => U.fmtNum(h.loot[k]) + ' ' + k).join('、');
+                const items = map => Object.keys(map).map(k => U.fmtNum(map[k]) + ' ' + k).join('、');
+                const loot = '带回 ' + items(h.loot) + (h.received ? ' · 入库 ' + items(h.received) : '') +
+                    (h.overflow && Object.keys(h.overflow).length ? ' · 仓满遗失 ' + items(h.overflow) : '') +
+                    (h.report ? ' · ' + h.report : '');
                 html += '<div class="log-item"><span class="d">' + G.esc(U.fmtDate(h.day)) + '</span><span class="t">' +
-                    (h.success ? '✅ ' : '🏳️ ') + G.esc(h.region) + '：' + G.esc(loot || '几乎一无所获') +
+                    (h.success ? '✅ ' : '🏳️ ') + G.esc(h.route ? routeLabel(h.route) : h.region) + '：' + G.esc(loot || '几乎一无所获') +
                     (h.artifact ? ' · 秘宝「' + G.esc(h.artifact) + '」' : '') + '</span></div>';
             }
             html += '</div>';
@@ -10897,7 +11365,7 @@ window.CHANGELOG_DATA = {
             html += '<div class="backup-row"><div><b>' + G.esc(entry.reason) + '</b>　' +
                 G.esc(new Date(entry.time).toLocaleString('zh-CN', { hour12: false })) +
                 '<div class="hint">本轮建筑 ' + G.esc(entry.buildings) + ' 座　累计重置 ' + G.esc(entry.resets) +
-                ' 次</div></div><button class="btn tiny" data-act="restoreBackup|' + entry.time + '">恢复此备份</button></div>';
+                ' 次</div></div><div class="btn-row"><button class="btn tiny" data-act="backupExport|' + entry.time + '">导出</button><button class="btn tiny" data-act="restoreBackup|' + entry.time + '">恢复此备份</button></div></div>';
         }
         html += '<div class="section-sub">危险操作</div>';
         html += '<div class="hint">清空后，本浏览器里这份存档和本地备份都会删除。想留下进度，请先导出存档。</div>';
@@ -10948,25 +11416,7 @@ window.CHANGELOG_DATA = {
             how: '先在「传承 → 奥术遗物」里买「自动符文」，再买「自动研习」',
         });
         html += '</div>';
-        html += '<div class="section-sub">重建蓝图' + (Actions.blueprintActive(s) ?
-            '<span class="tag">自动重建已开启</span>' : '') + '</div>';
-        if (EffectsManager.hasSpecial(s, 'autoUpgrade')) {
-            const plan = s.settings.blueprint;
-            html += '<div class="hint">记录已完成的普通科技和各类建筑数量。开启后每半秒尝试完成一项，优先手动订单。' +
-                '蓝图运行时接管自动建造、暂停自动买升级，不消耗传承资源。重置后选完祝福再启动。</div>';
-            if (plan) {
-                const techLeft = plan.techs.filter(n => !s.techs[n].researched).length;
-                const left = Object.keys(plan.buildings).reduce((sum, n) =>
-                    sum + Math.max(0, plan.buildings[n] - s.buildings[n].count), 0);
-                html += '<div class="hint mt6">已记录 ' + plan.techs.length + ' 项科技、' + Object.keys(plan.buildings).length +
-                    ' 种建筑。待重建 ' + techLeft + ' 项科技、' + left + ' 座建筑。</div>';
-            }
-            html += '<div class="btn-row mt6"><button class="btn" data-act="capturePlan">' +
-                (plan ? '更新蓝图' : '记录当前蓝图') + '</button>';
-            if (plan) html += '<button class="btn primary" data-act="togglePlan">' +
-                (s.settings.autoBlueprint ? '停止自动重建' : '开启自动重建') + '</button>';
-            html += '</div>';
-        } else html += '<div class="hint">🔒 购买传承「自动研习」后，可记录建筑和科技，供下一轮自动重建。</div>';
+        html += Planning.settings(s);
         html += '<div class="hint mt6">切到其他网页或最小化时，生产、订单和远征继续运行。浏览器冻结页面时，恢复后补算。手动暂停期间不结算。</div>';
         html += '<div class="hint mt6">关闭页面后，离线收益上限 ' + (2 + EffectsManager.additive(s, 'offlineHours')) + ' 小时（' +
             (EffectsManager.hasSpecial(s, 'offlinePerfect') ? '100%' : '50%') + ' 效率）。' +
@@ -11051,6 +11501,232 @@ window.CHANGELOG_DATA = {
     }
 
     window.TabSettings = { render };
+})();
+
+</script>
+<script>
+/* ===== js/ui/planning.js ===== */
+/* 存档对照与重建蓝图。弹窗独立于每帧刷新的标签内容。 */
+(function () {
+    const G = UI;
+    const btn = (action, label, style = '') => '<button class="btn tiny ' + style +
+        '" data-act="' + action + '">' + G.esc(label) + '</button>';
+
+    function conflict() {
+        const el = G.openModal('<h2>本地进度已变化</h2><p>另一个页面可能刚刚存档，本次没有覆盖。先导出本页进度，再刷新读取最新进度。</p>' +
+            '<div class="modal-actions">' + btn('closemodal', '取消') + btn('modal|export', '导出本页进度') +
+            '<button class="btn" data-reload>刷新读取最新进度</button></div>');
+        el.querySelector('[data-reload]').onclick = () => location.reload();
+    }
+
+    function transfer(s, text, time) {
+        if (time && !text) return G.toast('这份备份已被替换，请重新打开列表。', 'bad');
+        const view = SaveEngine.preview(s, text);
+        if (!view.ok) return G.toast(view.msg, 'bad');
+        const oldest = view.history[2];
+        const el = G.openModal('<h2>' + (time ? '恢复本地备份' : '导入前核对') + '</h2>' +
+            '<div class="save-grid"><b>项目</b><b>当前进度</b><b>准备' + (time ? '恢复' : '导入') + '</b>' +
+            ['时代', '累计重置', '本轮建筑', '自动重建'].map((k,i) =>
+                '<span>' + k + '</span><span>' + G.esc(view.before[i]) + '</span><span>' + G.esc(view.after[i]) + '</span>').join('') + '</div>' +
+            '<p>确认后会替换整份进度和设置。当前进度先存入本地备份（已用 ' + view.history.length + '/3）。' +
+            (oldest ? '将替换最早的备份 ' + new Date(oldest.time).toLocaleString('zh-CN') + '。' +
+              '<button class="btn tiny" data-old>查看最早备份码</button>' : '') + '</p>' +
+            '<div class="hint neg" data-error></div><div class="modal-actions">' + btn('closemodal','取消') +
+            '<button class="btn" data-current>导出本页进度</button><button class="btn danger" data-confirm>备份并' +
+            (time ? '恢复' : '导入') + '</button></div><div data-codes></div>');
+        const showCode = (label, code) => {
+            const area = el.querySelector('[data-codes]');
+            area.innerHTML = '<div>' + label + '</div><textarea readonly></textarea>';
+            const ta = area.querySelector('textarea');
+            ta.value = code;
+            ta.focus();
+            ta.select();
+        };
+        if (oldest) el.querySelector('[data-old]').onclick = () => showCode('最早备份码', SaveEngine.backupText(oldest.time));
+        el.querySelector('[data-current]').onclick = () => showCode('本页进度', SaveEngine.exportSave(s));
+        el.querySelector('[data-confirm]').onclick = async function () {
+            this.disabled = true;
+            const result = await SaveEngine.exclusive(() => {
+                if (!el.isConnected) return { ok: false, msg: '已取消。' };
+                return time ? SaveEngine.restoreBackup(s, time) : SaveEngine.importSave(s, text);
+            });
+            if (!result.ok) {
+                this.disabled = !!result.conflict;
+                el.querySelector('[data-error]').textContent = result.msg;
+                if (!time) showCode('原来粘贴的存档码', text);
+                if (result.conflict) {
+                    const reload = document.createElement('button');
+                    reload.className = 'btn tiny';
+                    reload.textContent = '刷新读取最新进度';
+                    reload.onclick = () => location.reload();
+                    el.querySelector('[data-error]').append(reload);
+                }
+                return;
+            }
+            G.closeModal();
+            App.applyTheme();
+            App.render(true);
+            G.toast(result.msg, 'gold');
+        };
+    }
+
+    const B = Blueprints;
+    const label = (p,i) => (i + 1) + ' · ' + p.name;
+    const slots = (s,fn) => s.settings.plans.map((p,i) => p ? fn(p,i) : '').join('');
+    function summary(s, p) {
+        const { tech, have, total } = B.progress(s,p);
+        return '科技 ' + tech + '/' + p.techs.length + '　建筑 ' + have + '/' + total;
+    }
+    function selected(s) {
+        const o = s.settings;
+        if (o.nextPlan === 'manual') return '手动建造';
+        if (o.nextPlan === 'ask') return '开局再选';
+        const p = o.plans[o.nextPlan] || (o.autoBlueprint && o.blueprint);
+        if (!p) return '沿用自动化设置';
+        return p.name + ' · ' + p.techs.length + ' 项科技，' + B.progress(s,p).total + ' 座建筑';
+    }
+    function next(s) {
+        if (!B.unlocked(s) || !s.settings.plans.some(Boolean)) return '';
+        return '<div class="settings-card plan-strip"><b>下一轮 · ' + G.esc(selected(s)) + '</b>' +
+            '<div class="hint">只安排下一轮。选「开局再选」会等你调整试炼，确认后再动工。</div><div class="btn-row">' +
+            slots(s,(p,i) => btn('plan|next|' + i, label(p,i),s.settings.nextPlan === i ? 'active' : '')) +
+            btn('plan|next|ask','开局再选') + btn('plan|next|manual','下一轮手动') + btn('plan|next|same','沿用当前') + '</div></div>';
+    }
+
+    function banner(s, concise = false) {
+        if (!B.unlocked(s)) return '';
+        const o = s.settings, r = s.run, p = o.blueprint;
+        if (r.holdPlan) return '<div class="settings-card plan-strip"><b>等你选好试炼再动工</b>' +
+            '<div class="hint">自动建造和升级暂缓。手动盖下第一座建筑也会锁定试炼。</div><div class="btn-row">' +
+            btn('tab|ascend','查看试炼') + slots(s,(x,i)=>btn('plan|start|'+i,'开始 · '+x.name,'primary')) +
+            btn('plan|pause','本轮手动') + '</div></div>';
+        if (r.stopBuying) return '<div class="settings-card plan-strip">' + (r.planDone ? '蓝图已完成。' : '') +
+            '本轮自动建造和升级已暂停。 ' + btn('plan|resume','恢复自动采购') + '</div>';
+        if (!p || !B.active(s)) return '';
+        const pr = B.progress(s,p);
+        const first = s.queue.items[0];
+        const cap = first && QueueEngine.capBlocked(s,first);
+        const status = s.paused ? '游戏已暂停' : Blessings.hasOffer(s) ? '等待轮回祝福' :
+            cap ? '手动订单「' + first.name + '」需要 ' + Utils.fmtNum(QueueEngine.currentCost(s,first)[cap]) + ' ' + cap +
+            '，当前上限 ' + Utils.fmtNum(s.resources[cap].cap) + '。请先扩容或取消这笔订单。' :
+            s.queue.items.length ? '等待 ' + s.queue.items.length + ' 笔手动订单' : '';
+        const {best,reasons} = status ? {} : B.inspect(s,true);
+        const note = status || (pr.done ? '目标已达成' : best ? '下一项 · ' + best.name :
+            reasons.slice(0,2).map(x=>x.message).join(' '));
+        if (concise) return '<p>' + G.esc(p.name) + ' · ' + summary(s,p) + '</p><p>' + G.esc(note) + '</p>';
+        const milestones = [];
+        if (s.resources.魔法知识.cap >= 200) milestones.push('可以时空回响');
+        if (s.techs.星辉共鸣.researched) milestones.push('可以星辰升华');
+        const pct = (pr.tech + pr.have) / (p.techs.length + pr.total);
+        return '<div class="settings-card plan-strip"><b>' + G.esc(p.name) + '</b>　' + summary(s,p) + G.bar(pct,'') +
+            '<div class="hint">' + G.esc(note) + (milestones.length ? '　· ' + milestones.join('，') : '') + '</div><div class="btn-row">' + btn('plan|why','查看缺口') +
+            btn('plan|pause','暂停采购') + btn('plan|manage','管理蓝图') + '</div></div>';
+    }
+
+    function settings(s) {
+        let html = '<div id="plans" class="section-sub">重建蓝图</div>';
+        if (!B.unlocked(s)) return html + '<div class="hint">购买传承「自动研习」后，可记录三套蓝图。</div>';
+        const o = s.settings;
+        html += '<div class="hint">记录普通科技和建筑目标。运行时优先处理你的订单，每半秒最多补一项。不会拆建筑或花传承资源。暂停采购只停自动建造和升级。</div>' + banner(s);
+        o.plans.forEach((p,i)=>{
+            html += '<div class="plan-slot"><b>' + (p ? G.esc(label(p,i)) : (i+1) + ' · 空栏位') +
+                (p && o.planSlot === i ? '　· 已选' : '') + '</b>' +
+                (p ? '<div class="hint">' + summary(s,p) + '</div>' : '') + '<div class="btn-row">' +
+                (p ? btn('plan|view|'+i,'预览与修改','primary') : '') + btn('plan|capture|'+i,p ? '更新记录' : '记录当前城市') +
+                (p ? btn('plan|copy|'+i,'复制到…') + btn('plan|clear|'+i,'清空此栏') : '') + '</div></div>';
+        });
+        html += '<div class="btn-row">' + btn('plan|stop',o.stopAfterPlan ? '完工后暂停采购 ✓' : '完工后恢复原自动化') +
+            (o.autoBlueprint ? btn('plan|off','停用蓝图') : '') + '</div>';
+        return html + '<div class="hint">点上方按钮切换完工安排。重置前可在「传承」选择下一轮蓝图。</div>';
+    }
+
+    function editor(s,i) {
+        const p = s.settings.plans[i];
+        const rows = Object.entries(p.buildings).map(([n,count])=>{
+            const have = s.buildings[n].count;
+            return '<label class="plan-line"><span>' + G.esc(n) + ' · 已有 ' + have +
+                (have > count ? '，多出 ' + (have-count) : '') + '</span><input type="number" min="0" max="' + count +
+                '" value="' + count + '" data-goal="' + G.esc(n) + '"></label>';
+        });
+        const el = G.openModal('<h2>第 ' + (i+1) + ' 栏 · ' + G.esc(p.name) + '</h2>' +
+            '<label>方案名 <input data-name maxlength="16"></label><p>' + summary(s,p) +
+            '。数量可调低，填 0 移除目标。切换只影响后续采购，多出的建筑和手动订单都会保留。</p>' +
+            '<div class="plan-editor">' + rows.join('') + p.techs.map(n=>'<label class="plan-line"><span>' + G.esc(n) +
+            (s.techs[n].researched ? ' · 已研究' : '') + '</span><input type="checkbox" checked data-tech="' + G.esc(n) +
+            '"></label>').join('') + '</div><div class="hint neg" data-warning></div><div class="modal-actions">' +
+            btn('closemodal','取消') + '<button class="btn" data-apply>保存修改</button>' +
+            '<button class="btn primary" data-apply="start">保存并开始重建</button></div>');
+        el.querySelector('[data-name]').value = p.name;
+        for (const button of el.querySelectorAll('[data-apply]')) button.onclick = () => {
+            const show = msg => el.querySelector('[data-warning]').textContent = msg;
+            const buildings = {};
+            for (const field of el.querySelectorAll('[data-goal]')) {
+                if (!field.value || !field.checkValidity()) return show('目标请填原数量以内的非负整数。');
+                if (+field.value) buildings[field.dataset.goal] = +field.value;
+            }
+            const techs = Array.from(el.querySelectorAll('[data-tech]:checked'), n=>n.dataset.tech);
+            const need = techs.flatMap(n=>TECHS_CONFIG[n].prereq).concat(Object.keys(buildings).map(n=>BUILDINGS_CONFIG[n].tech));
+            const missing = [...new Set(need.filter(n=>n && !techs.includes(n)))];
+            const apply = () => {
+                if (!B.put(s,i,{name:el.querySelector('[data-name]').value,techs,buildings})) return;
+                if (button.dataset.apply) B.select(s,i);
+                G.closeModal();
+                App.render(true);
+                G.toast(button.dataset.apply ? '已启用这套蓝图。' : '蓝图已保存。','gold');
+            };
+            if (!techs.length && !Object.keys(buildings).length) return show('至少保留一个目标。要清空请回到设置。');
+            if (missing.length) G.confirmBox('蓝图缺少前置科技','下一轮可能需要手动研究「' + G.esc(missing.join('、')) + '」。仍要保存吗？',apply,'保留这份方案');
+            else apply();
+        };
+    }
+
+    function act(s, key, value) {
+        if (!B.unlocked(s)) return;
+        const i = +value, o = s.settings, p = o.plans[i];
+        const confirm = (title, note, fn) => G.confirmBox(title,note,()=>{fn(); App.render(true);},'确认');
+        switch (key) {
+            case 'capture': {
+                const record = () => {
+                    const result = B.capture(s,i);
+                    G.toast(result.msg,result.ok ? 'gold' : 'bad');
+                };
+                if (p) confirm('更新这一栏？','用当前城市的科技和建筑替换「' + G.esc(p.name) + '」。',record);
+                else record();
+                break;
+            }
+            case 'copy':
+                G.openModal('<h2>复制「' + G.esc(p.name) + '」到</h2><div class="btn-row">' +
+                    o.plans.map((x,j)=>i===j?'':btn('plan|paste'+i+'|'+j,x ? label(x,j) : (j+1)+' · 空栏位')).join('') +
+                    btn('closemodal','取消') + '</div>');
+                break;
+            case 'paste0': case 'paste1': case 'paste2': {
+                const source = o.plans[+key.slice(-1)];
+                confirm('复制到第 ' + (i+1) + ' 栏？',p ? '将替换「' + G.esc(p.name) + '」。' : '另存一份，之后可以分别修改。',
+                    ()=>B.put(s,i,{...source,name:source.name+' 副本'}));
+                break;
+            }
+            case 'clear': confirm('清空这一栏？','只删除「' + G.esc(p.name) + '」，已有建筑和科技不受影响。',()=>B.put(s,i,null)); break;
+            case 'next': o.nextPlan = Number.isInteger(i) ? i : value; break;
+            case 'start': B.select(s,i); break;
+            case 'view': editor(s,i); break;
+            case 'pause': s.run.holdPlan = false; s.run.stopBuying = true; break;
+            case 'resume': s.run.stopBuying = false; break;
+            case 'off': o.autoBlueprint = false; break;
+            case 'stop': o.stopAfterPlan = !o.stopAfterPlan; break;
+            case 'manage':
+                App.activeTab = 'settings';
+                App.render(true);
+                document.getElementById('plans')?.scrollIntoView({block:'center'});
+                break;
+            case 'why':
+                G.openModal('<h2>重建进度</h2>' + banner(s,true) + B.inspect(s,true).reasons.map(x =>
+                    '<p>' + G.esc(x.message) + (x.count>1?'（影响 '+x.count+' 项）':'')+'</p>').join('') +
+                    '<div class="modal-actions">' + btn('closemodal','返回') + '</div>');
+                break;
+        }
+    }
+
+    window.Planning = { settings, next, selected, act, banner, transfer, conflict };
 })();
 
 </script>
@@ -11255,8 +11931,33 @@ window.CHANGELOG_DATA = {
                 G.toast(r.msg, r.ok ? '' : 'bad');
                 break;
             }
+            case 'route':
+                s.run.route = arg1;
+                break;
+            case 'autoIsland':
+                s.settings.islandAuto = arg1;
+                break;
+            case 'fallback':
+                s.settings.islandFallback = !s.settings.islandFallback;
+                break;
+            case 'letters':
+                if (arg1 === 'begin') {
+                    if (ExpeditionEngine.beginLetters(s)) s.run.route = 'lab';
+                } else if (arg1 === 'giveup') {
+                    G.confirmBox('放弃委托？','已经花掉的物资不退，路上的队伍仍会带回材料。重新接取时从头收集线索。',()=>{
+                        s.expedition.letters.active = false;
+                        render(true);
+                    },'放弃委托');
+                } else if (s.stats.letterBest) {
+                    G.openModal('<h2>回信人 · 停工那天</h2><h3>夹在冷却板里的信</h3>' +
+                        '<p>师父，最后一台机子我已经停了。栈桥断的时候，温室那头还亮着灯。我拿铜管敲了三下，等了很久，对面也敲了三下。</p>' +
+                        '<h3>种子袋背面的字</h3><p>姐，豆子我分了两袋。一袋明春种，另一袋给桥对面的那几个傻小子。他们真以为敲几下管子就算吃过饭了。</p>' +
+                        '<div class="modal-actions"><button class="btn primary" data-act="closemodal">收好信件</button></div>');
+                }
+                break;
+            case 'quest':
             case 'exp': {
-                const r = Actions.startExpedition(s, arg1);
+                const r = act === 'quest' ? Actions.startExpedition(s, ISLAND_ROUTES.island, arg1, true) : Actions.startExpedition(s, arg1,arg2);
                 G.toast(r.msg, r.ok ? 'gold' : 'bad');
                 break;
             }
@@ -11332,11 +12033,13 @@ window.CHANGELOG_DATA = {
             case 'blessing': {
                 const r = Blessings.take(s, arg1);
                 G.closeModal();
+                if (s.run.holdPlan) activeTab = 'ascend';
                 if (r.msg) G.toast(r.msg, r.ok ? 'gold' : 'bad');
                 break;
             }
             case 'blessingSkip': {
                 Blessings.skip(s);
+                if (s.run.holdPlan) activeTab = 'ascend';
                 G.closeModal();
                 G.toast('这一轮不选祝福。', 'gold');
                 break;
@@ -11392,35 +12095,35 @@ window.CHANGELOG_DATA = {
                 if (arg1 === 'export') Panels.exportModal();
                 else if (arg1 === 'import') Panels.importModal();
                 else if (arg1 === 'hardreset') {
-                    G.confirmBox('清空存档', '将删除本浏览器当前站点的《秘法余烬》进度、传承、成就、英雄、设置和所有本地备份，清空后无法撤销。已导出的存档码和其他游戏的存档不受影响。要保留进度，请先取消并导出存档。', () => SaveEngine.hardReset(), '确认清空');
+                    G.confirmBox('清空存档', '将删除本浏览器当前站点的《秘法余烬》进度、传承、成就、英雄、设置和所有本地备份，清空后无法撤销。已导出的存档码和其他游戏的存档不受影响。要保留进度，请先取消并导出存档。', async () => {
+                        const result = await SaveEngine.exclusive(SaveEngine.hardReset);
+                        if (result && !result.ok) G.toast(result.msg, 'bad');
+                    }, '确认清空');
                 }
                 break;
             case 'doimport': {
                 const ta = document.querySelector('#modal-root textarea');
                 const text = ta ? ta.value.trim() : '';
                 if (!text) { G.toast('请先粘贴存档文本。', 'bad'); break; }
-                G.confirmBox('确认导入存档', '即将覆盖当前全部进度。系统会先在本机备份，最多保留最近 3 份。', () => {
-                    finishTransfer(SaveEngine.importSave(s, text));
-                }, '备份并导入');
+                Planning.transfer(s, text);
+                break;
+            }
+            case 'backupExport': {
+                const code = SaveEngine.backupText(+arg1);
+                if (code) Panels.exportModal(code);
+                else G.toast('备份已轮换，请刷新列表。', 'bad');
                 break;
             }
             case 'restoreBackup':
-                G.confirmBox('恢复本地备份', '将恢复到所选备份的时间点。当前进度也会先备份。', () => {
-                    finishTransfer(SaveEngine.restoreBackup(s, Number(arg1)));
-                }, '备份并恢复');
+                Planning.transfer(s, SaveEngine.backupText(+arg1), +arg1);
                 break;
-            case 'capturePlan': {
-                const record = () => {
-                    const result = Actions.captureBlueprint(s);
-                    G.toast(result.msg, result.ok ? 'gold' : 'bad');
-                    computeRefresh();
-                };
-                if (s.settings.blueprint) G.confirmBox('更新蓝图', '将用本轮科技和建筑数量替换已记录的蓝图。', record, '更新');
-                else record();
+            case 'plan':
+                Planning.act(s,arg1,arg2);
                 break;
-            }
-            case 'togglePlan':
-                if (s.settings.blueprint) s.settings.autoBlueprint = !s.settings.autoBlueprint;
+            case 'trialFirst':
+                s.run.holdPlan = true;
+                s.run.stopBuying = false;
+                showBlessingPick();
                 break;
             case 'showChanges': {
                 const heading = document.getElementById('change-history');
@@ -11457,11 +12160,6 @@ window.CHANGELOG_DATA = {
             act !== 'foldEra' && act !== 'foldDone' && act !== 'expandTech') computeRefresh();
     }
 
-    function finishTransfer(result) {
-        G.toast(result.msg, result.ok ? 'gold' : 'bad');
-        if (result.ok) { applyTheme(); computeRefresh(); }
-    }
-
     function computeRefresh() {
         ProductionEngine.updatePrices(GameState);
         ProductionEngine.computeProductionAndCaps(GameState);
@@ -11489,7 +12187,9 @@ window.CHANGELOG_DATA = {
             '<br>会保留：传承资源与强化、成就、试炼进度、统计数据' +
             '（领地会在重置时清空，需要重新开拓）' +
             (EffectsManager.hasSpecial(s, 'keepArtifacts') ? '、全部秘宝' : '（秘宝会在重置时失去，需要传承「记忆水晶」才能保留）') + '。';
-        G.confirmBox(info[0], text, () => {
+        const future = s.settings.plans.some(Boolean) ? '<br>下一轮 · ' + G.esc(Planning.selected(s)) : '';
+        const warning = s.expedition.letters?.active ? '<br>「两封回信」会结束，已花的物资不会退还。' : '';
+        G.confirmBox(info[0], text + future + warning, () => {
             const r = Actions.prestige(s, key);
             G.toast(r.msg, r.ok ? 'gold' : 'bad');
             activeTab = 'buildings';
@@ -11504,6 +12204,14 @@ window.CHANGELOG_DATA = {
         if (!offers.length) return;
         let html = '<h2>✦ 轮回祝福</h2>';
         html += '<p>新的时间线开始了。选一个祝福 —— 它在这条时间线里一直有效，下一次重置会重新抽。</p>';
+        if (Blueprints.unlocked(s) && s.settings.plans.some(Boolean)) {
+            const trials = Object.keys(s.challenges).filter(k=>s.challenges[k].active);
+            html += '<div class="plan-strip">本轮试炼 · ' + G.esc(trials.join('、') || '无') +
+                '<br>' + (s.run.holdPlan ? '选好或跳过祝福后，请去传承调整试炼，再手动开始重建。' :
+                s.run.stopBuying ? '本轮暂不自动采购。' :
+                (s.settings.autoBlueprint ? '选择或跳过祝福后开始重建「' + G.esc(s.settings.blueprint.name) + '」。' : '按原设置自动建造。') +
+                '<button class="btn tiny" data-act="trialFirst">先调整试炼</button>') + '</div>';
+        }
         html += '<div class="bless-grid">';
         for (const id of offers) {
             const b = Blessings.byId(id);
@@ -11599,16 +12307,12 @@ window.CHANGELOG_DATA = {
             '</div>'
         );
     }
-    function manualSave() {
-        function commit() {
-            GameLoop.sync();
-            const ok = SaveEngine.save(GameState);
-            G.toast(ok ? '已保存。' : '保存失败（浏览器限制了本地存储）。', ok ? 'gold' : 'bad');
-            render(true);
-        }
-        if (SaveEngine.hasConflict()) {
-            G.confirmBox('存档已变化', '其他页面更改了本地存档。刷新可读取新进度，也可以先导出本页进度。确定用本页进度覆盖本地存档吗？', commit, '覆盖存档');
-        } else commit();
+    async function manualSave() {
+        GameLoop.sync();
+        const ok = await SaveEngine.exclusive(() => SaveEngine.save(GameState));
+        if (SaveEngine.hasConflict()) Planning.conflict();
+        else G.toast(ok === true ? '已保存。' : '保存失败，请检查本地存储空间。', ok === true ? 'gold' : 'bad');
+        render(true);
     }
 
     function setPaused(paused) {

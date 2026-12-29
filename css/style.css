@@ -830,3 +830,39 @@ input[type=range] { flex: 1 1 auto; accent-color: var(--accent); cursor: pointer
     .tab { padding: 6px 9px; font-size: .75rem; }
     .group-no { font-size: 1.15rem; }
 }
+
+/* 重建蓝图、存档预览及浮空岛回执 */
+.plan-strip, .plan-slot, .island-panel {
+    margin: 9px 0; padding: 12px; background: var(--bg-card);
+    border: 1px solid var(--border-light); border-radius: 9px;
+    overflow-wrap: anywhere; line-height: 1.6;
+}
+.plan-strip { border-left: 3px solid var(--accent); }
+.plan-slot { background: var(--bg-sunken); }
+.plan-strip .btn-row, .plan-slot .btn-row, .island-panel .btn-row { margin: 7px 0; flex-wrap: wrap; }
+.plan-strip b, .plan-slot b, .island-panel b { color: var(--text-heading); }
+.plan-strip .btn, .plan-slot .btn, .island-panel .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.plan-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; padding: 5px 0; }
+.plan-editor { margin: 10px 0; max-height: 40vh; overflow-y: auto; font-size: .83rem; }
+.plan-editor label + label { border-top: 1px solid var(--border-light); }
+.modal input[data-name], .modal input[data-goal] {
+    border: 1px solid var(--border-hover); color: var(--text);
+    background: var(--bg-input); border-radius: 5px; max-width: 100%; padding: 6px;
+}
+.modal input[data-goal] { width: 6em; }
+.save-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+    background: var(--bg-sunken); border-radius: 7px; padding: 7px;
+    margin: 9px 0; font-size: .79rem; line-height: 1.6; gap: 4px;
+    font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.save-grid b { color: var(--accent); }
+.island-quote { border-left: 2px solid var(--accent-2); padding-left: 10px; margin: 8px 0; color: var(--text-secondary); }
+.island-panel .hint { margin: 6px 0; }
+.island-panel .section-sub { margin-top: 15px; }
+.modal h2 { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    .save-grid { font-size: .75rem; }
+    .island-panel, .plan-strip, .plan-slot { padding: 8px; }
+    .backup-row, .backup-row .btn-row { flex-wrap: wrap; }
+}

@@ -51,5 +51,17 @@
         desc: '门后没有风景。但能从那里带回来的东西，足以改写这座城市的规则。',
     });
 
+    const island = '破碎浮空岛';
+    const branches = {
+        lab: { label: '旧实验室', power: 1080, days: 20, artifact: 0.60,
+            cost: { 食物: 1500, 魔力: 800, 铁锭: 400 },
+            loot: { 秘银: [60,110], 奥术合金: [18,36], 符文: [60,140], 魔晶: [80,200] },
+            desc: '拆下冷却板和合金芯。行程多四天，能带回更多合金和秘银。' },
+        garden: { label: '空中温室', power: 720, days: 16, artifact: 0.45,
+            cost: { 食物: 900, 魔力: 750, 铁锭: 240 },
+            loot: { 秘银: [15,45], 奥术合金: [4,12], 符文: [160,300], 魔晶: [240,480], 食物: [400,680] },
+            desc: '搜集种子、符文和魔晶。出发要备齐口粮，返程最多带回 720 食物。' },
+    };
+    window.ISLAND_ROUTES = { island, branches, budget: 4800 };
     window.EXPEDITIONS_CONFIG = LIST;
 })();

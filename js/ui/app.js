@@ -197,8 +197,33 @@
                 G.toast(r.msg, r.ok ? '' : 'bad');
                 break;
             }
+            case 'route':
+                s.run.route = arg1;
+                break;
+            case 'autoIsland':
+                s.settings.islandAuto = arg1;
+                break;
+            case 'fallback':
+                s.settings.islandFallback = !s.settings.islandFallback;
+                break;
+            case 'letters':
+                if (arg1 === 'begin') {
+                    if (ExpeditionEngine.beginLetters(s)) s.run.route = 'lab';
+                } else if (arg1 === 'giveup') {
+                    G.confirmBox('放弃委托？','已经花掉的物资不退，路上的队伍仍会带回材料。重新接取时从头收集线索。',()=>{
+                        s.expedition.letters.active = false;
+                        render(true);
+                    },'放弃委托');
+                } else if (s.stats.letterBest) {
+                    G.openModal('<h2>回信人 · 停工那天</h2><h3>夹在冷却板里的信</h3>' +
+                        '<p>师父，最后一台机子我已经停了。栈桥断的时候，温室那头还亮着灯。我拿铜管敲了三下，等了很久，对面也敲了三下。</p>' +
+                        '<h3>种子袋背面的字</h3><p>姐，豆子我分了两袋。一袋明春种，另一袋给桥对面的那几个傻小子。他们真以为敲几下管子就算吃过饭了。</p>' +
+                        '<div class="modal-actions"><button class="btn primary" data-act="closemodal">收好信件</button></div>');
+                }
+                break;
+            case 'quest':
             case 'exp': {
-                const r = Actions.startExpedition(s, arg1);
+                const r = act === 'quest' ? Actions.startExpedition(s, ISLAND_ROUTES.island, arg1, true) : Actions.startExpedition(s, arg1,arg2);
                 G.toast(r.msg, r.ok ? 'gold' : 'bad');
                 break;
             }
@@ -274,11 +299,13 @@
             case 'blessing': {
                 const r = Blessings.take(s, arg1);
                 G.closeModal();
+                if (s.run.holdPlan) activeTab = 'ascend';
                 if (r.msg) G.toast(r.msg, r.ok ? 'gold' : 'bad');
                 break;
             }
             case 'blessingSkip': {
                 Blessings.skip(s);
+                if (s.run.holdPlan) activeTab = 'ascend';
                 G.closeModal();
                 G.toast('这一轮不选祝福。', 'gold');
                 break;
@@ -334,35 +361,35 @@
                 if (arg1 === 'export') Panels.exportModal();
                 else if (arg1 === 'import') Panels.importModal();
                 else if (arg1 === 'hardreset') {
-                    G.confirmBox('清空存档', '将删除本浏览器当前站点的《秘法余烬》进度、传承、成就、英雄、设置和所有本地备份，清空后无法撤销。已导出的存档码和其他游戏的存档不受影响。要保留进度，请先取消并导出存档。', () => SaveEngine.hardReset(), '确认清空');
+                    G.confirmBox('清空存档', '将删除本浏览器当前站点的《秘法余烬》进度、传承、成就、英雄、设置和所有本地备份，清空后无法撤销。已导出的存档码和其他游戏的存档不受影响。要保留进度，请先取消并导出存档。', async () => {
+                        const result = await SaveEngine.exclusive(SaveEngine.hardReset);
+                        if (result && !result.ok) G.toast(result.msg, 'bad');
+                    }, '确认清空');
                 }
                 break;
             case 'doimport': {
                 const ta = document.querySelector('#modal-root textarea');
                 const text = ta ? ta.value.trim() : '';
                 if (!text) { G.toast('请先粘贴存档文本。', 'bad'); break; }
-                G.confirmBox('确认导入存档', '即将覆盖当前全部进度。系统会先在本机备份，最多保留最近 3 份。', () => {
-                    finishTransfer(SaveEngine.importSave(s, text));
-                }, '备份并导入');
+                Planning.transfer(s, text);
+                break;
+            }
+            case 'backupExport': {
+                const code = SaveEngine.backupText(+arg1);
+                if (code) Panels.exportModal(code);
+                else G.toast('备份已轮换，请刷新列表。', 'bad');
                 break;
             }
             case 'restoreBackup':
-                G.confirmBox('恢复本地备份', '将恢复到所选备份的时间点。当前进度也会先备份。', () => {
-                    finishTransfer(SaveEngine.restoreBackup(s, Number(arg1)));
-                }, '备份并恢复');
+                Planning.transfer(s, SaveEngine.backupText(+arg1), +arg1);
                 break;
-            case 'capturePlan': {
-                const record = () => {
-                    const result = Actions.captureBlueprint(s);
-                    G.toast(result.msg, result.ok ? 'gold' : 'bad');
-                    computeRefresh();
-                };
-                if (s.settings.blueprint) G.confirmBox('更新蓝图', '将用本轮科技和建筑数量替换已记录的蓝图。', record, '更新');
-                else record();
+            case 'plan':
+                Planning.act(s,arg1,arg2);
                 break;
-            }
-            case 'togglePlan':
-                if (s.settings.blueprint) s.settings.autoBlueprint = !s.settings.autoBlueprint;
+            case 'trialFirst':
+                s.run.holdPlan = true;
+                s.run.stopBuying = false;
+                showBlessingPick();
                 break;
             case 'showChanges': {
                 const heading = document.getElementById('change-history');
@@ -399,11 +426,6 @@
             act !== 'foldEra' && act !== 'foldDone' && act !== 'expandTech') computeRefresh();
     }
 
-    function finishTransfer(result) {
-        G.toast(result.msg, result.ok ? 'gold' : 'bad');
-        if (result.ok) { applyTheme(); computeRefresh(); }
-    }
-
     function computeRefresh() {
         ProductionEngine.updatePrices(GameState);
         ProductionEngine.computeProductionAndCaps(GameState);
@@ -431,7 +453,9 @@
             '<br>会保留：传承资源与强化、成就、试炼进度、统计数据' +
             '（领地会在重置时清空，需要重新开拓）' +
             (EffectsManager.hasSpecial(s, 'keepArtifacts') ? '、全部秘宝' : '（秘宝会在重置时失去，需要传承「记忆水晶」才能保留）') + '。';
-        G.confirmBox(info[0], text, () => {
+        const future = s.settings.plans.some(Boolean) ? '<br>下一轮 · ' + G.esc(Planning.selected(s)) : '';
+        const warning = s.expedition.letters?.active ? '<br>「两封回信」会结束，已花的物资不会退还。' : '';
+        G.confirmBox(info[0], text + future + warning, () => {
             const r = Actions.prestige(s, key);
             G.toast(r.msg, r.ok ? 'gold' : 'bad');
             activeTab = 'buildings';
@@ -446,6 +470,14 @@
         if (!offers.length) return;
         let html = '<h2>✦ 轮回祝福</h2>';
         html += '<p>新的时间线开始了。选一个祝福 —— 它在这条时间线里一直有效，下一次重置会重新抽。</p>';
+        if (Blueprints.unlocked(s) && s.settings.plans.some(Boolean)) {
+            const trials = Object.keys(s.challenges).filter(k=>s.challenges[k].active);
+            html += '<div class="plan-strip">本轮试炼 · ' + G.esc(trials.join('、') || '无') +
+                '<br>' + (s.run.holdPlan ? '选好或跳过祝福后，请去传承调整试炼，再手动开始重建。' :
+                s.run.stopBuying ? '本轮暂不自动采购。' :
+                (s.settings.autoBlueprint ? '选择或跳过祝福后开始重建「' + G.esc(s.settings.blueprint.name) + '」。' : '按原设置自动建造。') +
+                '<button class="btn tiny" data-act="trialFirst">先调整试炼</button>') + '</div>';
+        }
         html += '<div class="bless-grid">';
         for (const id of offers) {
             const b = Blessings.byId(id);
@@ -541,16 +573,12 @@
             '</div>'
         );
     }
-    function manualSave() {
-        function commit() {
-            GameLoop.sync();
-            const ok = SaveEngine.save(GameState);
-            G.toast(ok ? '已保存。' : '保存失败（浏览器限制了本地存储）。', ok ? 'gold' : 'bad');
-            render(true);
-        }
-        if (SaveEngine.hasConflict()) {
-            G.confirmBox('存档已变化', '其他页面更改了本地存档。刷新可读取新进度，也可以先导出本页进度。确定用本页进度覆盖本地存档吗？', commit, '覆盖存档');
-        } else commit();
+    async function manualSave() {
+        GameLoop.sync();
+        const ok = await SaveEngine.exclusive(() => SaveEngine.save(GameState));
+        if (SaveEngine.hasConflict()) Planning.conflict();
+        else G.toast(ok === true ? '已保存。' : '保存失败，请检查本地存储空间。', ok === true ? 'gold' : 'bad');
+        render(true);
     }
 
     function setPaused(paused) {

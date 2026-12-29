@@ -33,10 +33,41 @@
         return JSON.stringify(data);
     }
 
+    // 页面间的异步写入串行执行。卸载时仍要同步保存，因此所有写入还会检查原文和短期占用标记。
+    const BUSY = SAVE_KEY + '-writing';
+    const conflict = () => ({ ok: false, conflict: true, msg: '其他页面已保存或正在写入，本次没有覆盖。请先导出想保留的进度。' });
+    async function exclusive(fn) {
+        if (!window.navigator?.locks) return fn();
+        try { return await navigator.locks.request(SAVE_KEY, fn); }
+        catch { return { ok: false, msg: '浏览器未能锁定存档，已停止操作。请先导出进度。' }; }
+    }
+
+    function guarded(fn) {
+        let owned;
+        try {
+            if (clearing || hasConflict()) return conflict();
+            const busy = localStorage.getItem(BUSY);
+            if (busy && Number(busy.split('/')[0]) > Date.now()) return conflict();
+            owned = (Date.now() + 15000) + '/' + (window.crypto?.randomUUID?.() || Math.random());
+            localStorage.setItem(BUSY, owned);
+            const current = () => localStorage.getItem(BUSY) === owned && !hasConflict();
+            return current() ? fn(current) : conflict();
+        } catch {
+            return { ok: false, msg: '本机无法写入存档，请检查浏览器存储空间或导出当前进度。' };
+        } finally {
+            try { if (owned && localStorage.getItem(BUSY) === owned) localStorage.removeItem(BUSY); }
+            catch { /* 标记会过期 */ }
+        }
+    }
+
     function save(state) {
-        if (clearing) return false;
+        return guarded(current => ({ ok: writeMain(state, current) })).ok;
+    }
+
+    function writeMain(state, current) {
         try {
             const raw = serialize(state);
+            if (!current()) return false;
             localStorage.setItem(SAVE_KEY, raw);
             knownSave = raw;
             state.lastSave = state.lastTick = Date.now();
@@ -49,7 +80,7 @@
 
     function hasConflict() {
         try { return localStorage.getItem(SAVE_KEY) !== knownSave; }
-        catch (e) { return false; }
+        catch (e) { return true; }
     }
 
     function autosave(state) {
@@ -374,18 +405,8 @@
         state.eventLogs = state.eventLogs.filter(line => line && typeof line.text === 'string').slice(0, 60);
         state.stats.peakStars = Math.max(nonNegative(state.stats.peakStars, 0), state.resources['星辉'].amount);
         state.run.ritualPaid = state.techs['永寂仪式'].researched ? Math.min(120, wholeNonNegative(state.run.ritualPaid, 0)) : 0;
-        const plan = state.settings.blueprint;
-        if (plan && Array.isArray(plan.techs)) {
-            const techs = TECHS_ORDER.filter(n => plan.techs.includes(n) &&
-                !Object.keys(TECHS_CONFIG[n].cost).some(k => RESOURCES_CONFIG[k].prestige));
-            const buildings = {};
-            for (const name of BUILDINGS_ORDER) {
-                const count = wholeNonNegative(plan.buildings?.[name], 0);
-                if (count) buildings[name] = count;
-            }
-            state.settings.blueprint = { techs, buildings };
-        } else state.settings.blueprint = null;
-        state.settings.autoBlueprint = !!state.settings.blueprint && state.settings.autoBlueprint === true;
+        Blueprints.migrate(state, data.version);
+        ExpeditionEngine.migrate(state);
         if (state.pendingEvent === undefined) state.pendingEvent = null;
         if (window.Heroes && Heroes.sanitizeActive) {
             Heroes.sanitizeActive(state, needsRosterMigration);
@@ -396,10 +417,10 @@
 
     function load(state) {
         const found = readRaw();
-        if (!found) return false;
+        if (!found) { knownSave = null; return false; }
         try {
             const data = JSON.parse(found.raw);
-            if (!data || typeof data !== 'object') return false;
+            if (!data || typeof data !== 'object' || data.version > SAVE_VERSION) return false;
             const savedAt = finiteNumber(data.lastSave, 0) || finiteNumber(data.lastTick, 0);
             const seconds = savedAt > 0 ? Math.max(0, (Date.now() - savedAt) / 1000) : 0;
             applyData(state, data);
@@ -409,7 +430,7 @@
             if (seconds >= 60 && !state.paused) applyOffline(state, seconds);
             // 打开另一份游戏时，让原来挂在后台的页面识别出进度已由新页面接管。
             if (found.key === SAVE_KEY && (state.offlineReport || (window.document && !document.hidden))) {
-                autosave(state);
+                exclusive(() => autosave(state));
             }
             state.lastTick = Date.now();
             if (found.key !== SAVE_KEY && save(state)) {
@@ -441,6 +462,9 @@
             QueueEngine.tick(state);
             const speed = state.speed || 1;
             let step = Math.min(left, Math.max(1, capped / 600));
+            for (const party of state.expedition.active) {
+                if (party.endDay > state.gameDays) step = Math.min(step,(party.endDay - state.gameDays) / speed);
+            }
             for (const item of state.queue.items) {
                 const eta = QueueEngine.eta(state, item);
                 if (eta > 0) step = Math.min(step, eta / factor);
@@ -460,6 +484,7 @@
             ProductionEngine.computeProductionAndCaps(state, days * factor);
             ProductionEngine.accrue(state, days * factor);
             state.gameDays += days;
+            if (state.expedition.active.length) GameLoop.settleParties(true);
             EventEngine.tickEffects(state, days);
             left -= step;
         }
@@ -501,7 +526,7 @@
         catch (e) { return []; }
     }
 
-    function importSave(state, text, restoring) {
+    function decode(text) {
         text = (text || '').trim();
         if (!text) return { ok: false, msg: '存档内容为空。' };
         let data;
@@ -515,9 +540,45 @@
             if (data.version > SAVE_VERSION) return { ok: false, msg: '这是更新版本的存档，请先更新游戏。' };
         } catch (e) { return { ok: false, msg: '无法识别存档，请检查是否复制完整。' }; }
 
+        return { ok: true, data };
+    }
+
+    function summary(data) {
+        const num = n => Number.isFinite(n) ? String(n) : '未记录';
+        const resets = data.stats?.resets;
+        return [
+            getCurrentEra(data).name,
+            resets ? num(['relic', 'star', 'core', 'ash'].reduce((n, k) => n + (resets[k] ?? 0), 0)) : '未记录',
+            num(BUILDINGS_ORDER.reduce((n, k) => n + (data.buildings[k]?.count ?? 0), 0)),
+            typeof data.settings?.autoBlueprint === 'boolean' ? (data.settings.autoBlueprint ? '开启' : '关闭') : '未记录',
+        ];
+    }
+
+    function backupText(time) {
+        try {
+            const item = readHistory().find(x => x.time === time);
+            if (!item) return '';
+            return typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(item.raw))) : item.raw;
+        } catch { return ''; }
+    }
+
+    function preview(state, text) {
+        const parsed = decode(text);
+        if (!parsed.ok) return parsed;
+        try { return { ok: true, before: summary(state), after: summary(parsed.data), history: backups() }; }
+        catch { return { ok: false, msg: '存档信息不全，请检查存档码。' }; }
+    }
+
+    function importSave(state, text, restoring) {
+        const parsed = decode(text);
+        if (!parsed.ok) return parsed;
+        return guarded(current => replaceSave(state, parsed.data, restoring, current));
+    }
+
+    function replaceSave(state, data, restoring, current) {
         // initState 会重新分配各子对象，保留原引用以便失败时完整回滚。
         const previous = { ...state };
-        let oldHistory, wroteHistory = false;
+        let oldHistory, written;
         try {
             const previousHistory = readHistory();
             const time = Math.max(Date.now(), (previousHistory[0]?.time || 0) + 1);
@@ -532,18 +593,20 @@
             applyData(state, data);
             state.lastTick = Date.now();
             state.offlineReport = null;
-            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-            wroteHistory = true;
-            if (!save(state)) throw new Error('保存失败');
+            if (!current()) throw new Error('存档已更改');
+            written = JSON.stringify(history);
+            localStorage.setItem(HISTORY_KEY, written);
+            if (!writeMain(state, current)) throw new Error('保存失败');
             return { ok: true, msg: (restoring ? '恢复成功。' : '导入成功。') + '原进度已保存在设置的本地备份中。' };
         } catch (e) {
             Object.assign(state, previous);
-            if (wroteHistory) {
-                try {
+            try {
+                if (written && current() && localStorage.getItem(HISTORY_KEY) === written) {
                     if (oldHistory === null) localStorage.removeItem(HISTORY_KEY);
                     else localStorage.setItem(HISTORY_KEY, oldHistory);
-                } catch (ignored) { /* 主存档未写入 */ }
-            }
+                }
+            } catch (ignored) { /* 主存档未写入 */ }
+            if (hasConflict()) return conflict();
             return { ok: false, msg: '操作已取消，原进度保留。请检查存档内容和浏览器存储空间。' };
         }
     }
@@ -557,6 +620,16 @@
     }
 
     function hardReset() {
+        // 容量不足时也能主动清空，不能依赖先写入一个新键。
+        if (clearing || hasConflict()) return conflict();
+        try {
+            const busy = localStorage.getItem(BUSY);
+            if (busy && Number(busy.split('/')[0]) > Date.now()) return conflict();
+        } catch { return conflict(); }
+        return clearStorage();
+    }
+
+    function clearStorage() {
         try {
             clearing = true;
             localStorage.removeItem(HISTORY_KEY);
@@ -568,7 +641,8 @@
             return;
         }
         location.reload();
+        return { ok: true };
     }
 
-    window.SaveEngine = { save, autosave, hasConflict, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
+    window.SaveEngine = { exclusive, preview, backupText, save, autosave, hasConflict, load, hasSave, exportSave, importSave, backups, restoreBackup, hardReset, applyOffline, applyData, SAVE_KEY, LEGACY_SAVE_KEYS };
 })();

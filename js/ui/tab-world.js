@@ -121,11 +121,81 @@
         return html;
     }
 
+    const { island, branches, budget } = ISLAND_ROUTES;
+    const E = ExpeditionEngine;
+    const routeLabel = k => branches[k]?.label || '普通探索';
+    const button = (action,title,style = '',disabled = false) =>
+        '<button class="btn tiny ' + style + '" data-act="' + action + '"' + (disabled ? ' disabled' : '') + '>' + G.esc(title) + '</button>';
+    function letters(s,region) {
+        const l = s.expedition.letters;
+        let html = '<div class="section-sub">两封回信' + (s.stats.letterBest ?
+            '<span class="tag">回信人 · 最佳 ' + s.stats.letterBest + ' 趟' + (s.stats.letterBest === 2 ? ' ✦ 金色印记' : '') + '</span>' : '') + '</div>';
+        if (s.stats.letterBest) html += button('letters|read','翻开两封手记');
+        if (!s.stats.resets.ash) return html + '<div class="hint">完成一次万象归墟后，可以接取这份委托。</div>';
+        if (!E.unlocked(s)) return html + '<div class="hint">本轮先成功探索破碎浮空岛，找到旧地图。</div>';
+        html += '<div class="hint">停工名册还缺两页。分别去实验室和温室，各找回 2 份线索。成功得 2 份，失败得 1 份，回城胜算降到零则没有线索。' +
+            '只计委托队，出发胜算至少 35%。最多花 4,800 食物，返粮不退预算。完成可得称号和两段手记，两趟完成再留金色印记。</div>';
+        if (!l?.active) return html + button('letters|begin','接取委托','primary');
+        const check = E.canStart(s,region,true);
+        html += '<div class="plan-line"><b>已用口粮 ' + l.spent + ' / ' + budget + '</b><span>实验室 ' + l.lab + '/2　温室 ' + l.garden + '/2</span></div>' +
+            '<div class="btn-row">' + (region.route ? button('quest|'+region.route,'委托队去'+region.label,'primary',!check.ok) : '') +
+            button('letters|giveup','放弃委托') + '</div>';
+        if (!region.route || !check.ok) html += '<div class="hint">' + (region.route ? G.esc(check.msg) : '请先选旧实验室或空中温室，再派委托队。') + '</div>';
+        return html;
+    }
+    function islandPanel(s) {
+        const o = s.settings, route = E.unlocked(s) ? s.run.route || '' : '';
+        const region = E.findRegion(island,route);
+        const auto = EffectsManager.hasSpecial(s,'autoExpedition') && o.autoExpedition;
+        if (!E.unlocked(s) && !o.islandAuto && !s.stats.letterBest) return '';
+        let html = '<div class="section-title">破碎浮空岛</div><div class="settings-card island-panel">';
+        if (E.unlocked(s)) {
+            const check = E.canStart(s,region);
+            const chance = E.successChance(s,region);
+            html += '<div class="btn-row">' + ['', 'lab','garden'].map(k => button('route|'+k,routeLabel(k),route===k?'primary':'')).join('') +
+                '</div><div class="hint">' + G.esc(region.desc) + '</div>';
+            const speaker = Heroes.expeditionHeroFor(route === 'lab' ? island : '幽影沼泽');
+            if (route && speaker && Heroes.hasHero(s,speaker.id)) html += '<div class="island-quote">' + (route==='lab' ?
+                '浮空技师　“铜管别拆，值钱的是底下那块冷却板。给我两把扳手，我把合金芯整块带回来。”' :
+                '沼泽引路人　“上面那层叶子发黑了，别碰。底下的种子还干着，腾两个粮袋，回程能省几顿。”') + '</div>';
+            html += '<div class="plan-line"><b>预计成功 ' + U.fmtPct(chance) + ' · ' + E.durationOf(s,region) +
+                ' 日</b><span>建议军力 ' + region.power + ' · 成功后基础秘宝率 ' + U.fmtPct(region.artifact) + '</span></div>' +
+                '<div class="price">出发消耗　' + G.costHtml(region.cost) + '</div>' +
+                '<div class="save-grid"><b>材料</b><b>成功带回</b><b>仓库余量</b>';
+            for (const [k,[low,high]] of Object.entries(region.loot)) {
+                const mult = 1 + EffectsManager.additive(s,'expeditionReward');
+                const cap = k === '食物' ? 720 : Infinity;
+                const room = Math.max(0,s.resources[k].cap - Math.max(0,s.resources[k].amount - (region.cost[k] || 0)));
+                html += '<span>' + k + '</span><span>' + U.fmtNum(Math.min(cap,low*mult)) + '–' + U.fmtNum(Math.min(cap,high*mult)) +
+                    '</span><span class="' + (room < Math.min(cap,high*mult) ? 'neg' : '') + '">' + U.fmtNum(room) + '</span>';
+            }
+            html += '</div><div class="hint">按当前加成及扣费后仓位估算。返程按当时军力和仓位结算，超出部分会遗失。' +
+                (Heroes.hasMech(s,'noLoss') ? '有引路人，失败也能带回全额材料。' : '失败带回四分之一材料。') + '</div>';
+            if (!check.ok) html += '<div class="hint neg">' + G.esc(check.msg) + (check.lack ? ' 还差 ' +
+                Object.entries(check.lack).map(([k,v])=>Math.ceil(v)+' '+k).join('、') : '') + '</div>';
+            if (!chance && !route) html += '<div class="hint neg">当前军力下必定失败。</div>';
+            html += button('exp|'+island+'|'+route,'派普通队 · '+routeLabel(route),'',!check.ok);
+        }
+        if (auto || o.islandAuto) {
+            html += '<div class="section-sub">自动远征偏好</div><div class="btn-row">' +
+                button('autoIsland|','沿用原选图',o.islandAuto?'':'active') + Object.keys(branches).map(k=>
+                button('autoIsland|'+k,'优先'+routeLabel(k),o.islandAuto===k?'active':'')).join('') + '</div>';
+            if (o.islandAuto) {
+                const goal = E.findRegion(island,o.islandAuto), c = E.canStart(s,goal);
+                const wait = !auto ? '自动远征已关闭或未解锁。' : !c.ok ? c.msg :
+                    E.successChance(s,goal) < Actions.AUTO_EXP_MIN_CHANCE ? '胜算低于 35%，等待军力提升。' : '达到出发条件。';
+                html += button('fallback',o.islandFallback ? '无法出发时改走普通路线 ✓' : '无法出发时等待') +
+                    '<div class="hint">' + G.esc(wait) + ' 自动队不计入委托。</div>';
+            }
+        }
+        return html + letters(s,region) + '</div>';
+    }
+
     function renderExpedition() {
         const s = GameState;
         const power = s.localResources.power.amount * (1 + EffectsManager.additive(s, 'expeditionPower'));
         let html = '<div class="tab-intro">派遣远征队探索大崩坏留下的遗迹：消耗物资、耗时若干游戏日，' +
-            '按 <b>军力</b> 判定成败。成功可以带回稀有材料、奥术遗物，以及带随机词条的 <b>秘宝</b>。</div>';
+            '按<b>返程时的军力</b>判定成败。本轮首次成功探索破碎浮空岛后可选两条支路。成功可以带回稀有材料、奥术遗物，以及带随机词条的 <b>秘宝</b>。</div>';
         html += '<div class="card-stats" style="margin-bottom:10px">';
         html += '<div class="row"><span class="k">当前军力</span><span class="v pos">' + U.fmtInt(power) + '</span></div>';
         html += '<div class="row"><span class="k">已完成远征</span><span class="v">' + s.stats.expeditions + ' 次（失败 ' + s.stats.expeditionsFailed + '）</span></div>';
@@ -145,7 +215,7 @@
             if (second) extra += '<div class="hint">从「' + G.esc(second.drop) + '」带回「' + G.esc(second.name) + '」可解锁第二支远征队。</div>';
         }
         extra += '</div>';
-        html += extra;
+        html += extra + islandPanel(s);
 
         /* 秘宝 */
         html += '<div class="section-title">秘宝</div>';
@@ -199,15 +269,18 @@
         /* 区域 */
         html += '<div class="section-title">可探索区域</div>';
         const visible = EXPEDITIONS_CONFIG.filter(r => s.stats.expeditions > 0 || r.tier <= 3 || power >= r.power * 0.3);
-        html += '<div class="card-grid wide">' + visible.map(regionCard).join('') + '</div>';
+        html += '<div class="card-grid wide">' + visible.filter(r=>r.name !== island || !E.unlocked(s)).map(regionCard).join('') + '</div>';
 
         /* 日志 */
         if (s.expedition.history.length) {
             html += '<div class="section-title">远征记录</div><div class="log-list" style="max-height:220px">';
             for (const h of s.expedition.history.slice(0, 12)) {
-                const loot = Object.keys(h.loot).map(k => U.fmtNum(h.loot[k]) + ' ' + k).join('、');
+                const items = map => Object.keys(map).map(k => U.fmtNum(map[k]) + ' ' + k).join('、');
+                const loot = '带回 ' + items(h.loot) + (h.received ? ' · 入库 ' + items(h.received) : '') +
+                    (h.overflow && Object.keys(h.overflow).length ? ' · 仓满遗失 ' + items(h.overflow) : '') +
+                    (h.report ? ' · ' + h.report : '');
                 html += '<div class="log-item"><span class="d">' + G.esc(U.fmtDate(h.day)) + '</span><span class="t">' +
-                    (h.success ? '✅ ' : '🏳️ ') + G.esc(h.region) + '：' + G.esc(loot || '几乎一无所获') +
+                    (h.success ? '✅ ' : '🏳️ ') + G.esc(h.route ? routeLabel(h.route) : h.region) + '：' + G.esc(loot || '几乎一无所获') +
                     (h.artifact ? ' · 秘宝「' + G.esc(h.artifact) + '」' : '') + '</span></div>';
             }
             html += '</div>';

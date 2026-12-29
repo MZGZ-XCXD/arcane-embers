@@ -40,6 +40,12 @@
         /* 建造队列结算 */
         if (window.QueueEngine) QueueEngine.tick(state);
 
+        settleParties();
+        EventEngine.tick(state, gdt);
+    }
+
+    function settleParties(offline = false) {
+        const announce = !offline && !catchingUp && !window.document?.hidden && window.UI && UI.toast;
         /* 远征结算：可能同时有多支队伍到点（「门后的低语」解锁第二支） */
         if (Array.isArray(state.expedition.active) && state.expedition.active.length) {
             for (const party of state.expedition.active.slice()) {
@@ -49,30 +55,28 @@
                 const lootText = Object.keys(result.loot).map(k => Utils.fmtNum(result.loot[k]) + ' ' + k).join('、');
                 EventEngine.addLog(state, (result.success ? '⚔️ 远征「' + result.regionName + '」成功' : '🏳️ 远征「' + result.regionName + '」失败') +
                     '，带回：' + (lootText || '几乎没有东西'));
-                if (window.UI && UI.toast) UI.toast((result.success ? '⚔️ 远征成功：' : '🏳️ 远征受挫：') + result.regionName, result.success ? 'gold' : 'bad');
+                if (announce) UI.toast((result.success ? '⚔️ 远征成功：' : '🏳️ 远征受挫：') + result.regionName, result.success ? 'gold' : 'bad');
                 if (result.artifactObj) {
                     const got = Artifacts.addToInventory(state, result.artifactObj);
                     if (got && got.skipped === 'full') {
                         EventEngine.addLog(state, '🈵 秘宝库存已满，未能带回「' + got.name + '」；先丢弃一件再来。');
-                        if (window.UI && UI.toast) UI.toast('🈵 秘宝库存已满：' + got.name, 'bad');
+                        if (announce) UI.toast('🈵 秘宝库存已满：' + got.name, 'bad');
                     } else if (got && got.filtered) {
                         EventEngine.addLog(state, '🗑️ 自动丢弃秘宝「' + got.name + '」（命中过滤规则）。');
-                        if (window.UI && UI.toast) UI.toast('🗑️ 已按过滤丢弃秘宝：' + got.name);
+                        if (announce) UI.toast('🗑️ 已按过滤丢弃秘宝：' + got.name);
                     } else {
                         EventEngine.addLog(state, '💠 发现秘宝「' + result.artifactObj.name + '」！');
-                        if (window.UI && UI.toast) UI.toast('💠 发现秘宝：' + result.artifactObj.name, 'gold');
+                        if (announce) UI.toast('💠 发现秘宝：' + result.artifactObj.name, 'gold');
                     }
                 }
                 if (result.heroDrop) {
                     EventEngine.addLog(state, '🧭 在「' + result.regionName + '」里结识了「' + result.heroDrop.hero.name + '」' +
                         (result.heroDrop.isNew ? '，它加入了你的英雄殿堂！' : '，重复的它化作了 ' + Utils.fmtNum(result.heroDrop.relic) + ' 枚奥术遗物。'));
-                    if (window.UI && UI.toast) UI.toast('🧭 遗迹英雄：' + result.heroDrop.hero.name, 'gold');
+                    if (announce) UI.toast('🧭 遗迹英雄：' + result.heroDrop.hero.name, 'gold');
                 }
                 ProductionEngine.computeProductionAndCaps(state);
             }
         }
-
-        EventEngine.tick(state, gdt);
     }
 
     function checkProgress() {
@@ -92,6 +96,7 @@
     function simulate(seconds) {
         // 常规帧、后台定时器和恢复后的补算共用在线规则。长时间冻结时放大步长，
         // 限制单次计算量，仍计入全部时间，每步最多检查一次自动操作。
+        const before = state.stats.expeditions;
         const maxSteps = 1500;
         const maxStep = Math.max(0.1, seconds / 1200);
         let left = seconds;
@@ -121,6 +126,8 @@
                 safeCall('automation', automate);
             }
         }
+        const returns = state.stats.expeditions - before;
+        if (catchingUp && returns > 0) EventEngine.addLog(state, '离开期间共 ' + returns + ' 支队伍回城。入库和溢出请看远征记录。');
     }
 
     // 只由这一个时钟消费时间。即使切页、定时器和动画帧紧挨着触发也不会重复发放。
@@ -137,7 +144,8 @@
         }
         if (checkpoint || autosaveAcc >= 25) {
             autosaveAcc = 0;
-            SaveEngine.autosave(state);
+            if (checkpoint) SaveEngine.autosave(state);
+            else SaveEngine.exclusive(() => SaveEngine.autosave(state));
         }
         renderAcc += elapsed;
         if (!document.hidden && (redraw || renderAcc >= 0.1)) {
@@ -178,7 +186,7 @@
     }
 
     window.GameLoop = {
-        start, advance, sync,
+        start, advance, sync, settleParties,
         get running() { return running; },
         get catchingUp() { return catchingUp; },
     };

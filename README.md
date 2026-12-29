@@ -6,11 +6,17 @@
 > 旧名《魔法重建者 / Arcane Rebuilder》，自 v0.1.1 起更名为《**秘法余烬 / Arcane Embers**》，
 > 玩法、存档与代码结构都保持连续（旧存档会自动迁移）。
 
-## v0.13.3 · 访问统计与设置更新
+## v0.15.0 · 三套蓝图与浮空岛来信
 
-[在线游玩](https://mzgz-xcxd.github.io/arcane-embers/) · [下载离线单文件](https://github.com/MZGZ-XCXD/arcane-embers/releases/download/v0.13.3/arcane-embers.html) · [版本公告](https://github.com/MZGZ-XCXD/arcane-embers/releases/tag/v0.13.3) · [完整更新日志](CHANGELOG.md) · [问题日志](问题日志.md)
+[在线游玩](https://mzgz-xcxd.github.io/arcane-embers/) · [下载离线单文件](https://github.com/MZGZ-XCXD/arcane-embers/releases/download/v0.15.0/arcane-embers.html) · [版本公告](https://github.com/MZGZ-XCXD/arcane-embers/releases/tag/v0.15.0) · [完整更新日志](CHANGELOG.md) · [问题日志](问题日志.md)
 
-设置页顶部可复制玩家 QQ 群 **1126911018**、查看当前版本和更新日志。「清空存档」会先说明删除范围，再由你确认。修正了领地提示，地块和加成只保留到本轮结束。兼容旧存档，保存后刷新即可。
+- **重置前选好蓝图**　购买「自动研习」后，到「设置 → 重建蓝图」记录、复制或调整三套方案。在「传承」里选择下一轮。想换试炼时选「开局再选」，祝福结束后再决定何时开工。手动订单优先，切换不拆已有建筑。
+- **去浮空岛找材料**　本轮首次成功探索后，去旧实验室多找合金，或去空中温室节省口粮。出发时选择路线，回城时按当时军力判定，记录里可以看仓满损失。完成过万象归墟，还能接取「两封回信」，用 4,800 食物预算换取称号与手记。
+- **导入前核对进度**　导入存档或恢复备份前可先对照两份进度。旧版蓝图会进第一栏。存档结构升至 11，建议先导出存档再换文件。三份本地备份可分别导出，没有备份或导出码的历史进度无法补回。
+
+[本版数值与时长测试](BALANCE.md) 收录新档到全传承的三种操作节奏、24,000 趟远征以及 1,000 次委托的结果。
+
+设置页顶部可复制玩家 QQ 群 **1126911018**、查看当前版本和更新日志。「清空存档」会先说明删除范围，再由你确认。领地和加成只保留到本轮结束。
 
 ### 在线访问统计
 
@@ -18,7 +24,7 @@
 
 - GitHub Pages 的根入口和 `index.html` 共用统计逻辑。平台的「作者地址」指向本站。独立的 [g8hh 备用地址](https://arcane-embers.g8hh.com.cn/) 由平台维护，需同步本版后才有相同功能。
 - 未知网址参数、非公开来源路径、开发和预览地址及自动化浏览器会跳过加载。单文件构建会移除加载器。统计不可用时游戏和存档仍可使用。
-- 同时开着多个游戏页时，请从最新的页面导入或恢复，避免旧页覆盖较新的进度。见[已知问题 AE-001](问题日志.md#ae-001)。
+- 同时打开多个页面时，发现其他页面已保存会停止覆盖。请先导出想留下的进度，再刷新读取最新存档。见[AE-001](问题日志.md#ae-001)。
 
 ### v0.13.2 · 修复满级后仍显示升级红点的问题
 
@@ -78,7 +84,7 @@
 
 在「设置」里可以找回导入前的备份、记录重建蓝图，也可以查看历次更新。
 
-![v0.13.3 设置、玩家群、存档与更新日志入口](screenshots/settings.jpg)
+![v0.15.0 设置、玩家群、存档与更新日志入口](screenshots/settings.jpg)
 
 手机浏览器打开会自动改为单栏：标签栏一行横向滚动、内容在最前、资源面板收在最后，手指点一下卡片就能看说明：
 
@@ -146,6 +152,7 @@ arcane-embers/
 │   │   ├── artifacts.js        秘宝生成与装备
 │   │   ├── queue.js            建造队列：等材料的订单、倒计时估算、取消订单
 │   │   ├── heroes.js           英雄与召唤：抽卡概率、保底、觉醒、英雄加成
+│   │   ├── blueprints.js       蓝图迁移、调度和缺口判断
 │   │   ├── expedition.js       远征判定与结算
 │   │   ├── eventengine.js      随机事件与限时效果
 │   │   ├── achievements.js     成就检测
@@ -158,6 +165,7 @@ arcane-embers/
 │       ├── tab-buildings.js    建筑页
 │       ├── tab-research.js     科技页（按时代折叠）与升级页
 │       ├── tab-ascend.js       国策页与传承（重置）页
+│       ├── planning.js         存档对照与重建蓝图管理
 │       ├── tab-world.js        远征 / 贸易 / 成就页
 │       ├── tab-summon.js       传送阵（英雄召唤）页
 │       ├── tab-settings.js     设置页（存档 / 运行选项 / 玩法速览 / 更新日志）
@@ -181,7 +189,7 @@ arcane-embers/
 
 ## 开发与自检
 
-执行 `node --test tools/test-progression.js tools/test-background.js tools/test-visits.js` 运行零依赖回归测试，使用内存存档。
+执行 `node --test tools/test-progression.js tools/test-background.js tools/test-island.js tools/test-visits.js` 运行零依赖回归测试，使用内存存档。
 
 * 引擎不依赖 DOM：可直接在 Node 中加载 `js/config/*` 与 `js/engine/*` 做数值模拟与平衡测试。
 * UI 使用事件委托（`data-act` 属性）+ 悬浮提示（`data-tip`）。界面刷新走的是**轻量 DOM 补丁**：

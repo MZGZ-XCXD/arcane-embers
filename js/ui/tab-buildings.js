@@ -80,7 +80,7 @@
             counts[cfg.type] = (counts[cfg.type] || 0) + 1;
         }
 
-        let html = '<div class="btn-row" style="margin-bottom:8px">';
+        let html = Planning.banner(s) + '<div class="btn-row" style="margin-bottom:8px">';
         html += '<button class="btn tiny' + (filters.type === '全部' ? ' active' : '') + '" data-act="filter|全部">全部</button>';
         for (const t of TYPES) {
             if (!counts[t]) continue;

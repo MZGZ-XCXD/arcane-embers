@@ -147,3 +147,62 @@ test('另一页另存或清档后，后台定时器和关闭旧页不会覆盖�
     old.leave();
     assert.equal(storage.size, 0);
 });
+
+test('AE-001 两页在导入与恢复确认之间保存，旧页不得改写或消耗备份', () => {
+    const store = new Map();
+    const a = openPage(store), engine = a.page.SaveEngine;
+    a.s.resources.木材.amount = 10;
+    assert.ok(engine.save(a.s));
+    const data = a.saved();
+    data.resources.木材.amount = 33;
+    const text = JSON.stringify(data);
+    assert.ok(engine.preview(a.s,text).ok);
+    assert.equal(engine.backups().length,0);
+    const b = openPage(store);
+    b.s.resources.木材.amount = 77;
+    assert.ok(b.page.SaveEngine.save(b.s));
+    assert.equal(engine.importSave(a.s,text).conflict,true);
+    assert.equal(a.saved().resources.木材.amount,77);
+    assert.equal(a.s.resources.木材.amount,10);
+    assert.equal(engine.backups().length,0);
+    assert.ok(b.page.SaveEngine.importSave(b.s,text).ok);
+    const time = engine.backups()[0].time;
+    const c = openPage(store);
+    assert.ok(c.page.SaveEngine.preview(c.s,engine.backupText(time)).ok);
+    b.s.resources.木材.amount = 88;
+    assert.ok(b.page.SaveEngine.save(b.s));
+    const before = new Map(store);
+    assert.equal(c.page.SaveEngine.restoreBackup(c.s,time).conflict,true);
+    assert.deepEqual(store,before);
+    assert.equal(a.saved().resources.木材.amount,88);
+    assert.equal(engine.save(a.s),false);
+});
+
+test('写主档或备份失败须回滚，取消预览和较新版存档不改主档', () => {
+    const store = new Map();
+    const {page,s} = openPage(store);
+    const e = page.SaveEngine;
+    const text = e.exportSave(s);
+    s.resources.木材.amount = 38;
+    e.save(s);
+    const before = new Map(store);
+    assert.ok(e.preview(s,text).ok);
+    assert.equal(e.preview(s,JSON.stringify({...s,version:999})).ok,false);
+    assert.deepEqual(store,before);
+    const set = page.localStorage.setItem;
+    for (const fail of [e.SAVE_KEY,e.SAVE_KEY+'-history']) {
+        page.localStorage.setItem = (k,v) => { if (k === fail) throw Error('quota'); set(k,v); };
+        assert.equal(e.importSave(s,text).ok,false);
+        assert.deepEqual(store,before);
+        assert.equal(s.resources.木材.amount,38);
+    }
+    page.localStorage.setItem = set;
+    for (let i=0;i<4;i++) {
+        s.resources.木材.amount = 20+i;
+        assert.ok(e.importSave(s,text).ok);
+    }
+    assert.equal(e.backups().length,3);
+    assert.ok(e.restoreBackup(s,e.backups()[1].time).ok);
+    assert.equal(s.resources.木材.amount,22);
+    assert.equal(e.backups().length,3);
+});

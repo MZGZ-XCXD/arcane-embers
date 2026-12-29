@@ -694,7 +694,7 @@
         /* 签名带上队伍 id：增减队伍都会重建，避免复用已被顶替的节点 */
         const idlePower = parties.length ? '' : U.fmtNum(s.localResources.power.amount *
             (1 + EffectsManager.additive(s, 'expeditionPower')));
-        const sig = parties.map(p => p.id + ':' + p.region).join(',') + '|' + slots + '|' + idlePower;
+        const sig = parties.map(p => p.id + ':' + p.region + ':' + p.route + ':' + p.batch).join(',') + '|' + slots + '|' + idlePower;
         if (box.__sig !== sig) {
             box.__sig = sig;
             for (const k in expRefs) delete expRefs[k];
@@ -705,7 +705,7 @@
             let html = '<div class="panel-title">远征中<span class="right">' + parties.length + ' / ' + slots + ' 支</span></div>';
             for (const p of parties) {
                 html += '<div class="exp-party">';
-                html += '<div class="mini"><span>' + G.esc(p.region) + '</span><span data-exp-eta="' + G.esc(p.id) + '"></span></div>';
+                html += '<div class="mini"><span>' + G.esc(ExpeditionEngine.findRegion(p.region,p.route).label || p.region) + (p.batch ? ' · 委托' : '') + '</span><span data-exp-eta="' + G.esc(p.id) + '"></span></div>';
                 html += G.bar(0, '').replace('class="bar "', 'class="bar" data-exp-bar="' + G.esc(p.id) + '"');
                 html += '<div class="hint" data-exp-remain="' + G.esc(p.id) + '"></div>';
                 html += '</div>';
@@ -723,7 +723,7 @@
         for (const p of parties) {
             const ref = expRefs[p.id];
             if (!ref) continue;
-            const region = ExpeditionEngine.findRegion(p.region);
+            const region = ExpeditionEngine.findRegion(p.region,p.route);
             const pr = ExpeditionEngine.progress(s, p);
             const chance = ExpeditionEngine.successChance(s, region);
             if (ref.bar && ref.bar.firstElementChild) {
@@ -769,8 +769,8 @@
     }
 
     /* ---------------- 弹窗 ---------------- */
-    function exportModal() {
-        const data = SaveEngine.exportSave(GameState);
+    function exportModal(code) {
+        const data = code || SaveEngine.exportSave(GameState);
         const html = '<h2>导出存档</h2><p>复制下面的文本并妥善保存。随时可以在「导入存档」中粘贴回来。</p>' +
             '<textarea readonly>' + G.esc(data) + '</textarea>' +
             '<div class="modal-actions"><button class="btn" data-act="closemodal">关闭</button></div>';
@@ -783,7 +783,7 @@
         const html = '<h2>导入存档</h2><p>粘贴先前导出的文本。确认后会先备份当前进度，再导入新存档。</p>' +
             '<textarea placeholder="在此粘贴存档文本…"></textarea>' +
             '<div class="modal-actions"><button class="btn" data-act="closemodal">取消</button>' +
-            '<button class="btn primary" data-act="doimport">下一步</button></div>';
+            '<button class="btn primary" data-act="doimport">查看存档</button></div>';
         G.openModal(html);
     }
 

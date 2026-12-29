@@ -276,6 +276,7 @@
         EventEngine.addLog(state, '🕯️ ' + (opts.label || '重置') + '完成，文明在废墟上重新开始。');
         /* 轮回祝福：上一轮的祝福随重置消失，这里抽出本轮的三选一候选（界面会弹浮窗） */
         if (window.Blessings) Blessings.beginRun(state);
+        Blueprints.begin(state);
         return true;
     }
 
@@ -335,53 +336,13 @@
     }
 
     /* 蓝图只记录已经完成的普通科技与建筑数量。不会替玩家消耗传承货币。 */
-    function captureBlueprint(state) {
-        if (!EffectsManager.hasSpecial(state, 'autoUpgrade')) return { ok: false, msg: '需要先解锁自动研习。' };
-        const techs = TECHS_ORDER.filter(n => state.techs[n].researched &&
-            !Object.keys(TECHS_CONFIG[n].cost).some(k => RESOURCES_CONFIG[k].prestige));
-        const buildings = {};
-        for (const n of BUILDINGS_ORDER) {
-            if (state.buildings[n].count) buildings[n] = state.buildings[n].count;
-        }
-        if (!techs.length && !Object.keys(buildings).length) return { ok: false, msg: '先完成研究或建造，再记录蓝图。' };
-        state.settings.blueprint = { techs, buildings };
-        return { ok: true, msg: '已记录本轮蓝图。可在设置中开启自动重建。' };
-    }
-
-    function blueprintActive(state) {
-        return state.settings.autoBlueprint && state.settings.blueprint && EffectsManager.hasSpecial(state, 'autoUpgrade');
-    }
-
-    function blueprintStep(state) {
-        // 手动订单、试炼选择和轮回祝福优先。每次最多执行一笔，不产生等待订单。
-        if (!blueprintActive(state) || state.queue.items.length || Blessings.hasOffer(state)) return;
-        const plan = state.settings.blueprint;
-        for (const name of plan.techs) {
-            if (state.techs[name].researched || !ProductionEngine.techAvailable(state, name)) continue;
-            const price = QueueEngine.quote(state, 'tech', name);
-            if (Object.keys(price).some(k => RESOURCES_CONFIG[k].prestige)) continue;
-            if (ResourcesManager.canAfford(price)) return QueueEngine.enqueue(state, 'tech', name, 1, { queueIfUnaffordable: false });
-        }
-        // 先补上基础生产和住房，再轮流补齐各类建筑。
-        const pop = state.localResources.population;
-        let best = null, score = Infinity;
-        for (const name of BUILDINGS_ORDER) {
-            const b = state.buildings[name], target = plan.buildings[name] || 0;
-            if (!b.unlocked || b.count >= target) continue;
-            const cfg = BUILDINGS_CONFIG[name];
-            if (cfg.pop && pop.used >= pop.capacity && !EffectsManager.hasSpecial(state, 'perfectEfficiency')) continue;
-            const price = ProductionEngine.buildingPrice(state, name);
-            if (!ResourcesManager.canAfford(price)) continue;
-            const priority = name === '拾荒棚' && !b.count ? -2 :
-                (cfg.providesLocal.population && pop.used >= pop.capacity ? -1 : b.count / target);
-            if (priority < score) { best = name; score = priority; }
-        }
-        if (best) return QueueEngine.enqueue(state, 'building', best, 1, { queueIfUnaffordable: false });
-    }
+    const captureBlueprint = Blueprints.capture;
+    const blueprintActive = Blueprints.active;
 
     /* ---------------- 自动化 ---------------- */
     function autoBuildStep(state) {
-        if (blueprintActive(state)) return blueprintStep(state);
+        if (Blueprints.blocked(state)) return;
+        if (blueprintActive(state)) return Blueprints.step(state);
         if (!state.settings.autoBuild) return null;
         if (!EffectsManager.hasSpecial(state, 'autoBuild')) return null;
         if (QueueEngine.isFull(state)) return null;                       // 队列满了就先等
@@ -416,7 +377,7 @@
 
     /* 自动买升级：和自动建造共用建造队列，买得起才会下单 */
     function autoUpgradeStep(state) {
-        if (blueprintActive(state) || !state.settings.autoUpgrade) return null;
+        if (Blueprints.blocked(state) || blueprintActive(state) || !state.settings.autoUpgrade) return null;
         if (!EffectsManager.hasSpecial(state, 'autoUpgrade')) return null;
         if (QueueEngine.isFull(state)) return null;
         let best = null, bestPrice = null;
@@ -443,6 +404,18 @@
         if (!EffectsManager.hasSpecial(state, 'autoExpedition')) return null;
         if (ExpeditionEngine.activeCount(state) >= ExpeditionEngine.maxParties(state)) return null;
 
+        const route = state.settings.islandAuto;
+        if (route) {
+            const island = ISLAND_ROUTES.island;
+            const destination = ExpeditionEngine.findRegion(island, route);
+            if (ExpeditionEngine.canStart(state,destination).ok && ExpeditionEngine.successChance(state,destination) >= AUTO_EXP_MIN_CHANCE) {
+                return startExpedition(state, island, route);
+            }
+            const normal = ExpeditionEngine.findRegion(island);
+            if (state.settings.islandFallback && ExpeditionEngine.canStart(state,normal).ok &&
+                ExpeditionEngine.successChance(state,normal) >= AUTO_EXP_MIN_CHANCE) return startExpedition(state,island);
+            return null;
+        }
         const order = [];
         const last = state.expedition.history[0];
         if (last && ExpeditionEngine.findRegion(last.region)) order.push(last.region);
@@ -462,8 +435,8 @@
         return null;
     }
 
-    function startExpedition(state, name) {
-        const res = ExpeditionEngine.start(state, name);
+    function startExpedition(state, name, route, challenge) {
+        const res = ExpeditionEngine.start(state, name, route, challenge);
         if (res.ok) ProductionEngine.computeProductionAndCaps(state);
         return res;
     }

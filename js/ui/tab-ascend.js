@@ -169,6 +169,7 @@
         let html = '<div class="tab-intro">重置会清空这一轮的所有建设，但把进度压缩成 <b>传承资源</b>：' +
             '奥术遗物、星辉、原初之核与归墟之烬。用它们购买永久强化，下一轮会快得多。</div>';
 
+        html += (s.run.holdPlan ? Planning.banner(s) : '') + Planning.next(s);
         html += '<div class="section-title">重置方式</div>';
         html += resetCard('relic') + resetCard('star') + resetCard('core') + resetCard('ash');
 

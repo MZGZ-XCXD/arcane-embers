@@ -8,7 +8,73 @@
     let seq = 1;
     const M = () => window.HERO_MECHS || {};
 
-    function findRegion(name) { return EXPEDITIONS_CONFIG.find(r => r.name === name); }
+    const { island, branches, budget } = ISLAND_ROUTES;
+    const branch = route => Object.prototype.hasOwnProperty.call(branches, route);
+
+    function findRegion(name, route) {
+        const base = EXPEDITIONS_CONFIG.find(r => r.name === name);
+        if (!route) return base;
+        return name === island && branch(route) ? { ...base, ...branches[route], route } : null;
+    }
+    function unlocked(s) { return (s.expedition.mastery[island] || 0) > 0; }
+
+    // 路线、批次和出发资格随队保存，返程时仍按当前军力计算。
+    function migrate(s) {
+        const e = s.expedition;
+        const counter = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+        e.mastery[island] = counter(e.mastery[island]);
+        const l = e.letters || {};
+        e.letters = {
+            id: counter(l.id), active: l.active === true && counter(l.id) > 0 && s.stats.resets.ash > 0 && unlocked(s),
+            trips: counter(l.trips), spent: Math.min(budget,counter(l.spent)),
+            lab: Math.min(2,counter(l.lab)), garden: Math.min(2,counter(l.garden)),
+        };
+        s.stats.letterBest = counter(s.stats.letterBest);
+        if (!branch(s.run.route)) s.run.route = '';
+        if (!branch(s.settings.islandAuto)) s.settings.islandAuto = '';
+        s.settings.islandFallback = s.settings.islandFallback === true;
+        e.active = e.active.filter(p => p && findRegion(p.region,p.route) && Number.isFinite(p.endDay) &&
+            Number.isFinite(p.startDay) && Number.isFinite(p.duration) && p.duration > 0).slice(0,2);
+        e.active.forEach((p,i) => {
+            p.id = 'loaded' + i;
+            if (!branch(p.route) || p.batch !== e.letters.id || !e.letters.active) delete p.batch;
+        });
+        e.history = e.history.filter(h => h && h.loot && typeof h.region === 'string').slice(0,30);
+    }
+
+    function beginLetters(s) {
+        if (!unlocked(s) || !s.stats.resets.ash || s.expedition.letters?.active) return false;
+        const id = (s.expedition.letters?.id || 0) + 1;
+        s.expedition.letters = { active: true, id, spent: 0, trips: 0, lab: 0, garden: 0 };
+        return true;
+    }
+    function letterCheck(s, region) {
+        const l = s.expedition.letters, k = region?.route;
+        if (!l?.active || !branch(k) || !s.stats.resets.ash) return '请先开启「两封回信」。';
+        if (l[k] >= 2) return '这条路线的线索已找齐。';
+        if (parties(s).some(p => p.batch === l.id && p.route === k)) return '已有队伍在找这份记录。';
+        if (l.spent + region.cost.食物 > budget) return '剩余预算不够，请放弃后重新挑战。';
+        if (successChance(s,region) < Actions.AUTO_EXP_MIN_CHANCE) return '挑战队出发胜算至少要有 35%。';
+        return '';
+    }
+    function settleLetters(s, party, success, chance) {
+        const l = s.expedition.letters, k = party.route;
+        if (!l?.active || !branch(k) || l.id !== party.batch) return '';
+        const add = chance <= 0 ? 0 : Math.min(2-l[k], success ? 2 : 1);
+        l[k] += add;
+        if (l.lab === 2 && l.garden === 2) {
+            l.active = false;
+            s.stats.letterBest = Math.min(s.stats.letterBest || Infinity, l.trips);
+            return '两封回信已送达。「回信人」称号和两段手记可在远征页查看。' + (l.trips === 2 ? '金色印记已点亮。' : '');
+        }
+        const minimum = Object.keys(branches).reduce((v,key) => v + (l[key]<2 ? branches[key].cost.食物 : 0),0);
+        const msg = add ? '找到了 ' + add + ' 份线索。' : '返程时军力过低，没能带回线索。';
+        if (!parties(s).some(p => p.batch === l.id) && l.spent + minimum > budget) {
+            l.active = false;
+            return msg + '余粮预算不足，挑战结束，可重新接取。';
+        }
+        return msg;
+    }
 
     /* 在外面的远征队 */
     function parties(state) {
@@ -51,8 +117,12 @@
         return Utils.clamp(base * gate, 0, 0.98);
     }
 
-    function canStart(state, region) {
+    function canStart(state, region, challenge = false) {
         if (!region) return { ok: false, msg: '未知区域。' };
+        if (region.route && !unlocked(state)) return { ok: false, msg: '本轮先成功探索一次破碎浮空岛。' };
+        if (region.route && !successChance(state,region)) return { ok: false, msg: '这条路目前没有胜算，请先提高军力。' };
+        const reason = challenge && letterCheck(state,region);
+        if (reason) return { ok: false, msg: reason };
         const slots = maxParties(state);
         if (activeCount(state) >= slots) {
             return { ok: false, msg: slots > 1 ? '两支远征队都在外面，等它们回来。' : '远征队仍在外面。' };
@@ -61,22 +131,28 @@
         return { ok: true };
     }
 
-    function start(state, name) {
-        const region = findRegion(name);
+    function start(state, name, route = '', challenge = false) {
+        const region = findRegion(name, route);
         if (!region) return { ok: false, msg: '未知区域。' };
-        const check = canStart(state, region);
+        const check = canStart(state, region, challenge);
         if (!check.ok) return check;
         ResourcesManager.spend(region.cost);
         const dur = durationOf(state, region);
         const party = {
             id: 'ex' + (seq++),
-            region: name,
+            region: name, route,
             startDay: state.gameDays,
             endDay: state.gameDays + dur,
             duration: dur,
         };
+        if (challenge) {
+            const l = state.expedition.letters;
+            l.spent += region.cost.食物;
+            l.trips++;
+            party.batch = l.id;
+        }
         parties(state).push(party);
-        return { ok: true, msg: '远征队已出发前往「' + name + '」（预计 ' + dur + ' 日）。', party: party };
+        return { ok: true, msg: '远征队已出发前往「' + (region.label || name) + '」（预计 ' + dur + ' 日）。', party: party };
     }
 
     function progress(state, party) {
@@ -107,8 +183,9 @@
     function finish(state, party) {
         const list = parties(state);
         const idx = list.indexOf(party);
-        if (idx >= 0) list.splice(idx, 1);
-        const region = findRegion(party.region);
+        if (idx < 0 || state.gameDays < party.endDay) return null;
+        list.splice(idx, 1);
+        const region = findRegion(party.region,party.route);
         if (!region) return null;
 
         const noLoss = !!(M().noLoss && window.Heroes && Heroes.hasMech(state, 'noLoss'));
@@ -137,7 +214,17 @@
             }
         }
 
-        for (const res in loot) ResourcesManager.add({ [res]: loot[res] });
+        if (region.route === 'garden') loot.食物 = Math.min(720, loot.食物 || 0);
+        const received = {}, overflow = {};
+        for (const res in loot) {
+            const before = ResourcesManager.amount(res);
+            ResourcesManager.add({ [res]: loot[res] });
+            received[res] = Math.max(0,ResourcesManager.amount(res) - before);
+            if (loot[res] - received[res] > 1e-6) overflow[res] = loot[res] - received[res];
+        }
+        const report = settleLetters(state, party, success, chance);
+        const discovered = success && region.name === island && !clearsBefore;
+        if (report || discovered) EventEngine.addLog(state, report || '带回的旧地图上标出了两条路。下次可以去旧实验室或空中温室。');
 
         state.stats.expeditions++;
         if (!success) state.stats.expeditionsFailed++;
@@ -147,7 +234,7 @@
             day: state.gameDays,
             success: success,
             chance: chance,
-            loot: loot,
+            loot, received, overflow, report, route: region.route || '',
             artifact: artifact ? artifact.name : null,
         };
         state.expedition.history.unshift(record);
@@ -165,13 +252,13 @@
             }
         }
 
-        const name = region.name;
+        const name = region.label || region.name;
         return Object.assign(record, { regionName: name, artifactObj: artifact, heroDrop: heroDrop });
     }
 
     window.ExpeditionEngine = {
         findRegion, successChance, canStart, start, progress, remaining, finish,
         parties, activeCount, maxParties, durationOf, masteryCut, masteredClears,
-        MIN_POWER_RATIO,
+        MIN_POWER_RATIO, beginLetters, unlocked, migrate,
     };
 })();

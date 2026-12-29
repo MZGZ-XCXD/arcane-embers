@@ -29,7 +29,7 @@
             html += '<div class="backup-row"><div><b>' + G.esc(entry.reason) + '</b>　' +
                 G.esc(new Date(entry.time).toLocaleString('zh-CN', { hour12: false })) +
                 '<div class="hint">本轮建筑 ' + G.esc(entry.buildings) + ' 座　累计重置 ' + G.esc(entry.resets) +
-                ' 次</div></div><button class="btn tiny" data-act="restoreBackup|' + entry.time + '">恢复此备份</button></div>';
+                ' 次</div></div><div class="btn-row"><button class="btn tiny" data-act="backupExport|' + entry.time + '">导出</button><button class="btn tiny" data-act="restoreBackup|' + entry.time + '">恢复此备份</button></div></div>';
         }
         html += '<div class="section-sub">危险操作</div>';
         html += '<div class="hint">清空后，本浏览器里这份存档和本地备份都会删除。想留下进度，请先导出存档。</div>';
@@ -80,25 +80,7 @@
             how: '先在「传承 → 奥术遗物」里买「自动符文」，再买「自动研习」',
         });
         html += '</div>';
-        html += '<div class="section-sub">重建蓝图' + (Actions.blueprintActive(s) ?
-            '<span class="tag">自动重建已开启</span>' : '') + '</div>';
-        if (EffectsManager.hasSpecial(s, 'autoUpgrade')) {
-            const plan = s.settings.blueprint;
-            html += '<div class="hint">记录已完成的普通科技和各类建筑数量。开启后每半秒尝试完成一项，优先手动订单。' +
-                '蓝图运行时接管自动建造、暂停自动买升级，不消耗传承资源。重置后选完祝福再启动。</div>';
-            if (plan) {
-                const techLeft = plan.techs.filter(n => !s.techs[n].researched).length;
-                const left = Object.keys(plan.buildings).reduce((sum, n) =>
-                    sum + Math.max(0, plan.buildings[n] - s.buildings[n].count), 0);
-                html += '<div class="hint mt6">已记录 ' + plan.techs.length + ' 项科技、' + Object.keys(plan.buildings).length +
-                    ' 种建筑。待重建 ' + techLeft + ' 项科技、' + left + ' 座建筑。</div>';
-            }
-            html += '<div class="btn-row mt6"><button class="btn" data-act="capturePlan">' +
-                (plan ? '更新蓝图' : '记录当前蓝图') + '</button>';
-            if (plan) html += '<button class="btn primary" data-act="togglePlan">' +
-                (s.settings.autoBlueprint ? '停止自动重建' : '开启自动重建') + '</button>';
-            html += '</div>';
-        } else html += '<div class="hint">🔒 购买传承「自动研习」后，可记录建筑和科技，供下一轮自动重建。</div>';
+        html += Planning.settings(s);
         html += '<div class="hint mt6">切到其他网页或最小化时，生产、订单和远征继续运行。浏览器冻结页面时，恢复后补算。手动暂停期间不结算。</div>';
         html += '<div class="hint mt6">关闭页面后，离线收益上限 ' + (2 + EffectsManager.additive(s, 'offlineHours')) + ' 小时（' +
             (EffectsManager.hasSpecial(s, 'offlinePerfect') ? '100%' : '50%') + ' 效率）。' +
